@@ -52,7 +52,7 @@ export const removeBookmark = (id) => {
   return new Promise((resolve) => {
     if (isChromeExtension) {
       suppressBookmarkAutoRefresh();
-      chrome.bookmarks.removeTree(id, () => resolve(true)); // removeTree 可以删除无论是目录还是书签
+      chrome.bookmarks.removeTree(id, () => resolve(true)); // removeTree works for both folders and bookmarks
     } else {
       console.log('Mock: removed', id);
       resolve(true);

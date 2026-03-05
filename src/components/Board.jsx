@@ -1,3 +1,4 @@
+/* global chrome */
 import React, { useState, useEffect, useRef, useLayoutEffect, useCallback, useMemo } from 'react';
 import {
   DndContext,
@@ -347,28 +348,6 @@ export default function Board({
     return null;
   }, []);
 
-  const getCardInsertTargetInColumn = useCallback(({
-    activeCardId,
-    targetColumnIndex,
-    activeRect,
-    isMovingUp,
-    isMovingDown,
-  }) => {
-    if (!activeRect || !Number.isInteger(targetColumnIndex) || targetColumnIndex < 0) {
-      return null;
-    }
-
-    const shellElements = getColumnCardShells(targetColumnIndex, activeCardId);
-    if (!shellElements.length) return null;
-
-    if (isMovingUp) {
-      for (const shellElement of shellElements) {
-        const rect = shellElement.getBoundingClientRect();
-        const intersectsByTop =
-          activeRect.top >= rect.top && activeRect.top <= rect.bottom;
-        if (intersectsByTop) {
-          return {
-            cardId: shellElement.dataset.cardId,
             insertPosition: 'before',
           };
         }
@@ -439,6 +418,160 @@ export default function Board({
       };
     });
   }, [newCardPlacementHint, getRenderedCardColumnIndex]);
+
+  const onDragStart = (event) => {
+    const { active } = event;
+    const type = active.data.current?.type;
+    setActiveId(active.id);
+    setActiveType(type);
+
+    if (type === 'Item') {
+      dragPreviewCardsRef.current = cards;
+    }
+
+    if (type === 'Card') {
+      lastCardDragTopRef.current = active.rect.current?.initial?.top ?? null;
+      setActiveData(active.data.current.card);
+      return;
+    }
+
+    setActiveData(active.data.current?.item || null);
+  };
+
+  const updateCardDragPreview = useCallback((active) => {
+    if (!active) return;
+
+    const targetColumn = getDragCardTargetColumnIndex(active);
+    assignCardToColumn(active.id, targetColumn);
+
+    const activeRect = active.rect.current?.translated || active.rect.current?.initial;
+    if (!activeRect) return;
+
+    const previousTop = lastCardDragTopRef.current;
+    const currentTop = activeRect.top;
+    lastCardDragTopRef.current = currentTop;
+    if (!Number.isFinite(previousTop)) return;
+
+    const dragDeltaY = currentTop - previousTop;
+    if (Math.abs(dragDeltaY) < 0.01) return;
+
+    const isMovingUp = dragDeltaY < 0;
+    const isMovingDown = dragDeltaY > 0;
+    const insertTarget = getCardInsertTargetInColumn({
+      activeCardId: active.id,
+      targetColumnIndex: targetColumn,
+      activeRect,
+      isMovingUp,
+      isMovingDown,
+    });
+
+    if (!insertTarget?.cardId) return;
+
+    setCards((prev) => {
+      const activeIndex = prev.findIndex((card) => card.id === active.id);
+      const overIndex = prev.findIndex((card) => card.id === insertTarget.cardId);
+      if (activeIndex === -1 || overIndex === -1) return prev;
+
+      let targetIndex =
+        insertTarget.insertPosition === 'before' ? overIndex : overIndex + 1;
+      if (activeIndex < targetIndex) {
+        targetIndex -= 1;
+      }
+
+      const boundedTargetIndex = Math.max(0, Math.min(prev.length - 1, targetIndex));
+      if (boundedTargetIndex === activeIndex) return prev;
+
+      return arrayMove(prev, activeIndex, boundedTargetIndex);
+    });
+  }, [assignCardToColumn, getCardInsertTargetInColumn, getDragCardTargetColumnIndex]);
+
+  const onDragMove = (event) => {
+    const { active } = event;
+    if (active?.data?.current?.type !== 'Card') return;
+    updateCardDragPreview(active);
+  };
+
+  const onDragOver = (event) => {
+    const { active, over } = event;
+    const activeDragType = active.data.current?.type;
+
+    if (activeDragType === 'Card') {
+      updateCardDragPreview(active);
+      return;
+    }
+
+    if (!over) {
+      if (activeDragType === 'Item') {
+        setCards((prev) =>
+          prev === dragPreviewCardsRef.current ? prev : dragPreviewCardsRef.current
+        );
+      }
+      return;
+    }
+
+    const activeId = active.id;
+    const overId = over.id;
+    if (activeId === overId) return;
+
+    const isActiveItem = active.data.current?.type === 'Item';
+    const isOverItem = over.data.current?.type === 'Item';
+    if (!isActiveItem) return;
+
+    const activeContainerId = active.data.current.containerId;
+    const overContainerId = isOverItem ? over.data.current.containerId : overId;
+
+    if (!activeContainerId || !overContainerId || activeContainerId === overContainerId) {
+      return;
+    }
+
+    setCards((prev) => {
+      const activeContainerIndex = prev.findIndex((card) => card.id === activeContainerId);
+      const overContainerIndex = prev.findIndex((card) => card.id === overContainerId);
+      if (activeContainerIndex === -1 || overContainerIndex === -1) {
+        return prev;
+      }
+
+      const newCards = [...prev];
+      const activeItems = [...newCards[activeContainerIndex].children];
+      const overItems = [...newCards[overContainerIndex].children];
+
+      const activeItemIndex = activeItems.findIndex((item) => item.id === activeId);
+      if (activeItemIndex === -1) return prev;
+      const activeItemProps = activeItems[activeItemIndex];
+      activeItems.splice(activeItemIndex, 1);
+
+      const overItemIndex = isOverItem
+        ? overItems.findIndex((item) => item.id === overId)
+        : overItems.length;
+      const insertAt = overItemIndex === -1 ? overItems.length : overItemIndex;
+      overItems.splice(insertAt, 0, activeItemProps);
+
+      newCards[activeContainerIndex] = {
+        ...newCards[activeContainerIndex],
+        children: activeItems,
+      };
+      newCards[overContainerIndex] = {
+        ...newCards[overContainerIndex],
+        children: overItems,
+      };
+
+      active.data.current.containerId = overContainerId;
+      return newCards;
+    });
+  };
+
+  const onDragCancel = () => {
+    if (activeType === 'Item') {
+      setCards((prev) =>
+        prev === dragPreviewCardsRef.current ? prev : dragPreviewCardsRef.current
+      );
+    }
+
+    setActiveId(null);
+    setActiveType(null);
+    setActiveData(null);
+    lastCardDragTopRef.current = null;
+  };
 
   const collisionDetectionStrategy = useCallback((args) => closestCorners(args), []);
 
@@ -714,6 +847,7 @@ export default function Board({
       parentId: item.parentId ? String(item.parentId) : resolvedContainerId,
     });
   }, []);
+  const collisionDetectionStrategy = useCallback((args) => closestCorners(args), []);
 
   return (
     <DndContext

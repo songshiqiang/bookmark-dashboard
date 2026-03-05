@@ -21,7 +21,7 @@ export default function Card({
       <div className="card-header" {...listeners}>
         <span>{data.title}</span>
         <div className="card-actions" onPointerDown={e => e.stopPropagation()}>
-           <button title="编辑该卡片" onClick={() => onEditCard && onEditCard(data)} type="button"><Edit2 size={14} /></button>
+           <button title="Edit card" onClick={() => onEditCard && onEditCard(data)} type="button"><Edit2 size={14} /></button>
         </div>
       </div>
       

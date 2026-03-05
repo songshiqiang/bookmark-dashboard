@@ -66,7 +66,7 @@ export default function SortableCard({
              }}
            >
              <Plus size={20} />
-             <span>添加文件夹</span>
+             <span>Add Folder</span>
            </button>
          </div>
        )}

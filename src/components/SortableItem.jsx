@@ -16,7 +16,7 @@ export default function SortableItem({ data, containerId, onEditItem }) {
     data: {
       type: 'Item',
       item: data,
-      containerId // 记录它原来处于哪个目录下
+      containerId // Track which folder it originally belongs to
     }
   });
 

@@ -110,7 +110,7 @@ export default function EditDialog({
                    }}
                    className="dialog-title-input edit-active"
                  />
-                 <button type="button" className="primary-btn save-title-btn" onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleUpdateTitle(); }}>保存</button>
+                 <button type="button" className="primary-btn save-title-btn" onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleUpdateTitle(); }}>Save</button>
                </>
              ) : (
                <>
@@ -127,12 +127,12 @@ export default function EditDialog({
         <div className="dialog-body">
            <div className="dialog-add-row">
              <input 
-               placeholder="输入网页链接..." 
+               placeholder="Enter URL..." 
                value={urlInput}
                onChange={e => setUrlInput(e.target.value)}
                onKeyDown={e => e.key === 'Enter' && handleAddUrl()}
              />
-             <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleAddUrl(); }} className="primary-btn">添加</button>
+             <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleAddUrl(); }} className="primary-btn">Add</button>
            </div>
            
             <ul className="dialog-list">
