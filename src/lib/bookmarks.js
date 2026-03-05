@@ -1,55 +1,4 @@
-// Mock data for local development
-const mockBookmarks = [
-  {
-    id: "1",
-    title: "Bookmarks Bar",
-    children: [
-      {
-        id: "10",
-        title: "New Tools",
-        children: [
-          { id: "101", title: "favicon.io", url: "https://favicon.io" },
-          { id: "102", title: "favicon-extractor", url: "https://favicon-extractor.com" }
-        ]
-      },
-      {
-        id: "20",
-        title: "SEO Guest Posting",
-        children: [
-          { id: "201", title: "Substack.com", url: "https://substack.com" },
-          { id: "202", title: "Patreon", url: "https://patreon.com" }
-        ]
-      },
-      {
-        id: "30",
-        title: "Email Tools",
-        children: [
-          { id: "301", title: "Resend.com", url: "https://resend.com" },
-          { id: "302", title: "NameCrane Hosting", url: "https://namecrane.com" }
-        ]
-      },
-      {
-        id: "40",
-        title: "all",
-        children: [
-          {
-            id: "401",
-            title: "GeFei",
-            children: [] // Empty folder
-          },
-          {
-            id: "402",
-            title: "trends",
-            children: [
-              { id: "4021", title: "Google Trends", url: "https://trends.google.com" }
-            ]
-          },
-          { id: "403", title: "AI Search", url: "https://perplexity.ai" }
-        ]
-      }
-    ]
-  }
-];
+
 
 // Whether running in Chrome extension environment
 const isChromeExtension = typeof chrome !== 'undefined' && chrome.bookmarks;
@@ -70,7 +19,7 @@ export const getBookmarkTree = () => {
     if (isChromeExtension) {
       chrome.bookmarks.getTree((tree) => resolve(tree));
     } else {
-      resolve(mockBookmarks);
+      resolve([]);
     }
   });
 };
