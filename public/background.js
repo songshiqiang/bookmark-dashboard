@@ -1,6 +1,6 @@
-// 监听插件图标点击事件
+// Listen for plugin icon click event
 chrome.action.onClicked.addListener(() => {
-	// 在新标签页中打开 index.html
+	// Open index.html in a new tab
 	chrome.tabs.create({
 		url: 'index.html'
 	});
