@@ -15,8 +15,8 @@ export default function BookmarkEditDropZone({ isItemDragging }) {
   return (
     <aside className="board-side-column">
       <div ref={setNodeRef} className={className}>
-        <span className="bookmark-edit-dropzone-title">编辑书签</span>
-        <span className="bookmark-edit-dropzone-hint">拖到这里</span>
+        <span className="bookmark-edit-dropzone-title">Edit Bookmark</span>
+        <span className="bookmark-edit-dropzone-hint">Drop here</span>
       </div>
     </aside>
   );

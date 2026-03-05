@@ -1,4 +1,4 @@
-/* 追加的表单弹层样式 */
+/* Additional form overlay styles */
 .dialog-overlay {
   position: fixed;
   inset: 0;
@@ -36,7 +36,7 @@
 	height: 36px;
 }
 
-/* 查看模式 */
+/* View mode */
 .dialog-title-editor.view-mode .dialog-title-text {
 	font-size: 18px;
 	font-weight: 600;
@@ -61,7 +61,7 @@
 	color: var(--text-main);
 }
 
-/* 编辑模式：由于背景色只需要给标题，不需要整个容器带背景，我们将背景转移到 input */
+/* Edit mode */
 .dialog-title-editor.edit-mode {
 	width: 100%;
 }
@@ -81,7 +81,7 @@
 	padding: 4px 8px;
 	background: rgba(52, 152, 219, 0.2);
 	border-radius: 4px;
-	margin-right: 8px; /* 和保存按钮保持一点间距 */
+	margin-right: 8px; /* Keep a little gap with the save button */
 }
 
 .save-title-btn {
@@ -205,10 +205,180 @@
   background: var(--hover-bg);
   border-radius: 0 0 var(--radius-card) var(--radius-card);
   display: flex;
-  justify-content: flex-start;
+  justify-content: space-between;
+  align-items: center;
 }
 
-/* ========== 设置弹窗专属样式 ========== */
+/* ========== New Folder Dialog ========== */
+
+.create-folder-dialog {
+  background: var(--bg-card);
+  width: 520px;
+  max-width: 92vw;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+}
+
+.create-folder-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.create-folder-header h3 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1;
+  color: var(--text-main);
+}
+
+.create-folder-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.create-folder-hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.create-folder-hint strong {
+  color: var(--text-main);
+}
+
+.create-folder-footer {
+  padding: 0 24px 24px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* ========== Bookmark Edit Dialog after dragging to empty area ========== */
+
+.bookmark-edit-dialog {
+  background: var(--bg-card);
+  width: 760px;
+  max-width: 92vw;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+}
+
+.bookmark-edit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.bookmark-edit-header h3 {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--text-main);
+}
+
+.bookmark-edit-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.bookmark-edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bookmark-edit-field > span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.bookmark-edit-field input,
+.bookmark-edit-field select {
+  width: 100%;
+  height: 50px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0 14px;
+  font-size: 18px;
+  color: var(--text-main);
+  background: #fff;
+  outline: none;
+}
+
+.bookmark-edit-field input:focus,
+.bookmark-edit-field select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.14);
+}
+
+.bookmark-edit-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px 24px;
+}
+
+.bookmark-edit-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bookmark-edit-cancel {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 8px 16px;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.bookmark-edit-cancel:hover {
+  background: rgba(52, 152, 219, 0.06);
+}
+
+.bookmark-edit-delete {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  padding: 8px 16px;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.bookmark-edit-delete:hover {
+  background: rgba(231, 76, 60, 0.08);
+}
+
+.bookmark-edit-cancel:disabled,
+.bookmark-edit-delete:disabled,
+.bookmark-edit-field input:disabled,
+.bookmark-edit-field select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ========== Settings Dialog Specific Styles ========== */
 
 .settings-dialog {
   width: 440px;
@@ -226,7 +396,7 @@
   }
 }
 
-/* 设置头部标题 */
+/* Settings Header Title */
 .settings-header-title {
   display: flex;
   align-items: center;
@@ -244,7 +414,7 @@
   letter-spacing: 0.3px;
 }
 
-/* 设置卡片 */
+/* Settings Card */
 .settings-card {
   display: flex;
   align-items: center;
@@ -290,7 +460,7 @@
   line-height: 1.4;
 }
 
-/* Stepper 控件 */
+/* Stepper Control */
 .settings-stepper {
   display: flex;
   align-items: center;
@@ -341,7 +511,7 @@
   user-select: none;
 }
 
-/* 列数预览指示条 */
+/* Column Preview Bar */
 .settings-columns-preview {
   display: flex;
   gap: 3px;
@@ -369,7 +539,7 @@
   }
 }
 
-/* 设置弹窗底部 */
+/* Settings Footer */
 .settings-footer {
   justify-content: flex-end;
   gap: 10px;

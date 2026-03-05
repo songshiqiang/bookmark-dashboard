@@ -37,8 +37,8 @@ export default function BookmarkItem({ data, listeners, attributes, onEdit }) {
         <button
           type="button"
           className="bookmark-item-edit-btn"
-          title="编辑书签"
-          aria-label="编辑书签"
+          title="Edit bookmark"
+          aria-label="Edit bookmark"
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.preventDefault();

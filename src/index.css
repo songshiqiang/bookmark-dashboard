@@ -35,10 +35,10 @@ body {
 	background-color: var(--bg-primary);
 	color: var(--text-main);
 	height: 100vh;
-	overflow: hidden; /* 防止原生滚动条干扰拖拽 */
+	overflow: hidden; /* Prevent native scrollbars from interfering with drag and drop */
 }
 
-/* 主容器 */
+/* Main Container */
 .dashboard-container {
 	display: flex;
 	flex-direction: column;
@@ -55,7 +55,7 @@ body {
 
 .search-input {
 	width: 100%;
-	padding: 12px 24px 12px 48px;
+	padding: 12px 48px 12px 48px;
 	font-size: 16px;
 	border: none;
 	border-radius: 24px;
@@ -76,39 +76,153 @@ body {
 	color: var(--text-muted);
 }
 
-/* 瀑布流 / 响应式卡片网格区域 */
+.search-clear-btn {
+	position: absolute;
+	right: 14px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 26px;
+	height: 26px;
+	border: none;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.06);
+	color: var(--text-muted);
+	font-size: 18px;
+	line-height: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+
+.search-clear-btn:hover {
+	color: var(--text-main);
+	background: rgba(0, 0, 0, 0.12);
+}
+
+/* Masonry / Responsive Card Grid Area */
 .board-area {
 	flex: 1;
 	overflow-y: auto;
 	overflow-x: hidden;
 	padding-bottom: 64px;
-	/* display: flex;
-	gap: var(--gap);
-	flex-wrap: wrap;
-	align-items: flex-start; */
-	column-count: var(--columns, 5);
-	column-gap: var(--gap);
-	column-fill: auto;
+	min-height: 0;
 	
-	/* Firefox 隐藏滚动条 */
+	/* Hide scrollbar on Firefox */
 	scrollbar-width: none;
 }
 
-/* Chrome / Safari 隐藏滚动条 */
+.board-main {
+	min-width: 0;
+	padding-right: 0;
+}
+
+.board-main-full {
+	min-height: 100%;
+}
+
+.board-masonry {
+	--board-columns: var(--columns, 5);
+	display: grid;
+	grid-template-columns: repeat(var(--board-columns), minmax(0, 1fr));
+	gap: var(--gap);
+	align-items: start;
+}
+
+.board-masonry-column {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap);
+	min-width: 0;
+}
+
+/* Hide scrollbar on Chrome / Safari */
 .board-area::-webkit-scrollbar {
 	display: none;
 }
 
-/* 卡片贴 */
+.board-card-shell {
+	break-inside: avoid;
+	width: 100%;
+	position: relative;
+}
+
+.board-card-shell.has-tail-add .card-container {
+	margin-bottom: 0;
+}
+
+.card-tail-add-zone {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: calc(100% + var(--gap));
+	z-index: 2;
+	height: 72px;
+	border-radius: 10px;
+	border: 1px dashed rgba(255, 255, 255, 0.6);
+	background: rgba(14, 92, 141, 0.4);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0;
+	transform: translateY(-4px);
+	transition:
+		opacity 0.16s ease,
+		transform 0.16s ease,
+		background-color 0.2s ease,
+		border-color 0.2s ease;
+}
+
+.card-tail-add-zone:hover,
+.board-card-shell.has-tail-add:focus-within .card-tail-add-zone {
+	opacity: 1;
+	transform: translateY(0);
+	background: rgba(14, 92, 141, 0.62);
+	border-color: rgba(255, 255, 255, 0.75);
+}
+
+.card-tail-add-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 18px;
+	border: none;
+	border-radius: 8px;
+	background: transparent;
+	color: rgba(255, 255, 255, 0.95);
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1;
+	cursor: pointer;
+	opacity: 0;
+	pointer-events: none;
+	transform: translateY(-2px);
+	transition:
+		opacity 0.16s ease,
+		transform 0.16s ease,
+		background-color 0.2s ease;
+}
+
+.card-tail-add-zone:hover .card-tail-add-btn,
+.board-card-shell.has-tail-add:focus-within .card-tail-add-btn {
+	opacity: 1;
+	pointer-events: auto;
+	transform: translateY(0);
+}
+
+.card-tail-add-btn:hover {
+	background: rgba(255, 255, 255, 0.08);
+}
+
+/* Card */
 .card-container {
 	background: var(--bg-card);
 	border-radius: var(--radius-card);
-	/* 在 columns 布局下，卡片自动填满列宽 */
 	width: 100%;
-	margin-bottom: var(--gap); /* 必须用 margin-bottom 替代 flex 的 row gap */
-	break-inside: avoid; /* 防止卡片被分成两列截断 */
+	margin-bottom: 0;
+	break-inside: avoid; /* Prevent cards from being truncated across columns */
 	box-shadow: var(--shadow-sm);
-	display: inline-flex; /* 配合 columns 防止一些奇怪的高度塌陷，也可以用 flex 或 block */
+	display: flex;
 	flex-direction: column;
 	overflow: hidden;
 	transition:
@@ -130,7 +244,7 @@ body {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	cursor: default; /* 移除 grab */
+	cursor: default; /* Remove grab */
 }
 
 .card-header:active {
@@ -141,13 +255,13 @@ body {
 	display: flex;
 	gap: 8px;
 	color: var(--text-muted);
-	visibility: hidden; /* 默认隐藏 */
+	visibility: hidden; /* Hidden by default */
 	transition: opacity 0.2s;
 	opacity: 0;
 }
 
 .card-container:hover .card-actions {
-	visibility: visible; /* 悬浮时可见 */
+	visibility: visible; /* Visible on hover */
 	opacity: 1;
 }
 
@@ -167,11 +281,11 @@ body {
 
 .card-list {
 	padding: 8px 0;
-	min-height: 50px; /* 允许空卡片拖入 */
+	min-height: 50px; /* Allow dragging Items into empty cards */
 	list-style: none;
 }
 
-/* 书签项 */
+/* Bookmark Item */
 .bookmark-item {
 	padding: 8px 16px;
 	display: flex;
@@ -213,4 +327,31 @@ body {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	flex: 1;
+}
+
+.bookmark-item-edit-btn {
+	margin-left: auto;
+	width: 22px;
+	height: 22px;
+	border: none;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text-muted);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.bookmark-item:hover .bookmark-item-edit-btn,
+.bookmark-item:focus-within .bookmark-item-edit-btn {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.bookmark-item-edit-btn:hover {
+	background: rgba(52, 152, 219, 0.12);
+	color: var(--accent);
 }

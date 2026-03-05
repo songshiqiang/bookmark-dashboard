@@ -17,7 +17,7 @@ export default function Card({
 
   return (
     <div className={`card-container ${isDragging ? 'is-dragging' : ''} ${isOverlay ? 'is-overlay' : ''}`}>
-      {/* 这里的 listeners 作用于整个头部区域进行卡片拖动 */}
+      {/* Listeners applied to the entire header area for card dragging */}
       <div className="card-header" {...listeners}>
         <span>{data.title}</span>
         <div className="card-actions" onPointerDown={e => e.stopPropagation()}>
@@ -25,8 +25,8 @@ export default function Card({
         </div>
       </div>
       
-      {/* 卡片内部可以释放拖拽 Item 的容器 */}
-      {/* TODO: 这里需要一个 Droppable 层使得即使空列表也能接受放入，为简便，使用SortableContext兜底 */}
+      {/* Container where drag Items can be dropped inside the card */}
+      {/* TODO: A Droppable layer is needed here so even empty lists can accept drops. Using SortableContext as a fallback for simplicity */}
       <ul className="card-list">
         <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
           {visibleItems.map(item => (
