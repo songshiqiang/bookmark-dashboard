@@ -1,26 +1,187 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Board from './components/Board';
 import EditDialog from './components/EditDialog';
-import SettingsDialog from './components/SettingsDialog';
+import CreateFolderDialog from './components/CreateFolderDialog';
 import { useBookmarks } from './hooks/useBookmarks';
+import { createBookmark } from './lib/bookmarks';
+
+const removeBookmarkFromChildren = (children, targetId) => {
+  const normalizedTargetId = String(targetId);
+
+  return (children || [])
+    .filter((child) => String(child.id) !== normalizedTargetId)
+    .map((child) => {
+      if (!child.children) return child;
+      return {
+        ...child,
+        children: removeBookmarkFromChildren(child.children, normalizedTargetId),
+      };
+    });
+};
+
+const removeBookmarkFromFolders = (folders, targetId) => {
+  const normalizedTargetId = String(targetId);
+
+  return (folders || [])
+    .filter((folder) => String(folder.id) !== normalizedTargetId)
+    .map((folder) => ({
+      ...folder,
+      children: removeBookmarkFromChildren(folder.children || [], normalizedTargetId),
+    }));
+};
+
+const findBookmarkInChildren = (children, targetId) => {
+  const normalizedTargetId = String(targetId);
+  for (const child of children || []) {
+    if (String(child.id) === normalizedTargetId) {
+      return child;
+    }
+    if (child.children) {
+      const nestedFound = findBookmarkInChildren(child.children, normalizedTargetId);
+      if (nestedFound) return nestedFound;
+    }
+  }
+  return null;
+};
+
+const findBookmarkInFolders = (folders, targetId) => {
+  const normalizedTargetId = String(targetId);
+  for (const folder of folders || []) {
+    if (String(folder.id) === normalizedTargetId) {
+      return folder;
+    }
+    const nestedFound = findBookmarkInChildren(folder.children || [], normalizedTargetId);
+    if (nestedFound) return nestedFound;
+  }
+  return null;
+};
+
+const updateBookmarkInChildren = (children, targetId, updater) => {
+  const normalizedTargetId = String(targetId);
+
+  return (children || []).map((child) => {
+    if (String(child.id) === normalizedTargetId) {
+      return updater(child);
+    }
+    if (!child.children) return child;
+    return {
+      ...child,
+      children: updateBookmarkInChildren(child.children, normalizedTargetId, updater),
+    };
+  });
+};
+
+const updateBookmarkInFolders = (folders, targetId, updater) => {
+  const normalizedTargetId = String(targetId);
+
+  return (folders || []).map((folder) => {
+    if (String(folder.id) === normalizedTargetId) {
+      return updater(folder);
+    }
+    return {
+      ...folder,
+      children: updateBookmarkInChildren(folder.children || [], normalizedTargetId, updater),
+    };
+  });
+};
+
+const appendBookmarkToFolder = (folders, parentId, bookmark) => {
+  const normalizedParentId = String(parentId);
+
+  return (folders || []).map((folder) => {
+    if (String(folder.id) !== normalizedParentId) return folder;
+    return {
+      ...folder,
+      children: [...(folder.children || []), bookmark],
+    };
+  });
+};
+
+const insertBookmarkToChildren = (children, parentId, bookmark, index = null) => {
+  const normalizedParentId = String(parentId);
+
+  return (children || []).map((child) => {
+    if (String(child.id) === normalizedParentId) {
+      const nextChildren = [...(child.children || [])];
+      const insertionIndex = Number.isInteger(index)
+        ? Math.max(0, Math.min(nextChildren.length, index))
+        : nextChildren.length;
+
+      nextChildren.splice(insertionIndex, 0, bookmark);
+      return {
+        ...child,
+        children: nextChildren,
+      };
+    }
+
+    if (!child.children) return child;
+
+    return {
+      ...child,
+      children: insertBookmarkToChildren(child.children, normalizedParentId, bookmark, index),
+    };
+  });
+};
+
+const insertBookmarkToFolders = (folders, parentId, bookmark, index = null) => {
+  const normalizedParentId = String(parentId);
+
+  return (folders || []).map((folder) => {
+    if (String(folder.id) === normalizedParentId) {
+      const nextChildren = [...(folder.children || [])];
+      const insertionIndex = Number.isInteger(index)
+        ? Math.max(0, Math.min(nextChildren.length, index))
+        : nextChildren.length;
+
+      nextChildren.splice(insertionIndex, 0, bookmark);
+      return {
+        ...folder,
+        children: nextChildren,
+      };
+    }
+
+    return {
+      ...folder,
+      children: insertBookmarkToChildren(folder.children || [], normalizedParentId, bookmark, index),
+    };
+  });
+};
+
+const getDefaultCreateFolderParentId = (folders) => {
+  const allFolders = folders || [];
+  const rootLevelFolders = allFolders.filter(
+    (folder) => String(folder.parentId || '') === '0'
+  );
+
+  const bookmarksBarById = rootLevelFolders.find(
+    (folder) => String(folder.id) === '1'
+  );
+  if (bookmarksBarById) return String(bookmarksBarById.id);
+
+  const bookmarksBarByTitle = rootLevelFolders.find((folder) => {
+    const title = String(folder.title || '').trim().toLowerCase();
+    return title === 'bookmarks bar' || title === 'bookmarks bar';
+  });
+  if (bookmarksBarByTitle) return String(bookmarksBarByTitle.id);
+
+  if (rootLevelFolders.length > 0) {
+    return String(rootLevelFolders[0].id);
+  }
+
+  return '1';
+};
 
 function App() {
-  const { bookmarks, loading, refresh } = useBookmarks();
+  const { bookmarks, setBookmarks, loading, refresh } = useBookmarks();
   const [editingCard, setEditingCard] = useState(null);
+  const [createFolderTarget, setCreateFolderTarget] = useState(null);
+  const [creatingFolder, setCreatingFolder] = useState(false);
+  const [newCardPlacementHint, setNewCardPlacementHint] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
-  
-  const [showSettings, setShowSettings] = useState(false);
-  const [columns, setColumns] = useState(() => {
-    const saved = localStorage.getItem('dashboard-columns');
-    return saved ? parseInt(saved, 10) : 5;
-  });
+  const columns = 4;
+  const searchInputRef = useRef(null);
 
-  useEffect(() => {
-    localStorage.setItem('dashboard-columns', columns);
-    document.documentElement.style.setProperty('--columns', columns);
-  }, [columns]);
-
-  // 当书签数据更新时，同步更新正在编辑的卡片数据，防止对话框内容过时或因引用丢失而关闭
+  // When bookmark data updates, sync the editing card data to prevent the dialog content from being outdated or closed due to reference loss
   useEffect(() => {
     if (editingCard) {
       const updatedCard = bookmarks.find(b => b.id === editingCard.id);
@@ -52,71 +213,237 @@ function App() {
     }).filter(Boolean);
   }, [bookmarks, searchQuery]);
 
+  const handleOpenCreateFolderDialog = (card) => {
+    setCreateFolderTarget(card || null);
+  };
+
+  const handleCreateFolder = async (titleInput) => {
+    const card = createFolderTarget;
+    if (!card) return;
+
+    const defaultTitle = 'New Folder';
+    const title = (titleInput || '').trim() || defaultTitle;
+    const createPayload = { title };
+    const parentId = getDefaultCreateFolderParentId(bookmarks);
+    const rawIndex = Number.parseInt(card?.index, 10);
+    const canInsertAfterAnchor =
+      String(card?.parentId || '') === String(parentId);
+    const index = canInsertAfterAnchor && Number.isInteger(rawIndex) ? rawIndex + 1 : null;
+
+    if (parentId) {
+      createPayload.parentId = parentId;
+    }
+    if (index !== null) {
+      createPayload.index = index;
+    }
+
+    setCreatingFolder(true);
+    try {
+      const created = await createBookmark(createPayload);
+      const normalizedCreated = {
+        ...created,
+        parentId: String(created?.parentId || parentId || ''),
+        children: created?.children || [],
+      };
+      const anchorCardId = card?.id ? String(card.id) : '';
+      if (anchorCardId) {
+        setNewCardPlacementHint({
+          newCardId: String(normalizedCreated.id),
+          anchorCardId,
+          updatedAt: Date.now(),
+        });
+      }
+      const normalizedCreateIndex = Number.isInteger(created?.index)
+        ? created.index
+        : index;
+
+      setBookmarks((prev) => {
+        let next = prev;
+
+        if (normalizedCreated.parentId) {
+          next = insertBookmarkToFolders(
+            next,
+            normalizedCreated.parentId,
+            normalizedCreated,
+            normalizedCreateIndex
+          );
+        }
+
+        const alreadyExists = next.some(
+          (folder) => String(folder.id) === String(normalizedCreated.id)
+        );
+        if (alreadyExists) {
+          return next;
+        }
+
+        const anchorId = card?.id ? String(card.id) : '';
+        const anchorIndex = anchorId
+          ? next.findIndex((folder) => String(folder.id) === anchorId)
+          : -1;
+
+        if (anchorIndex !== -1) {
+          const withInsertedCard = [...next];
+          withInsertedCard.splice(anchorIndex + 1, 0, normalizedCreated);
+          return withInsertedCard;
+        }
+
+        return [...next, normalizedCreated];
+      });
+
+      setCreateFolderTarget(null);
+    } catch (error) {
+      console.error('Failed to create folder:', error);
+      window.alert('Failed to create folder, please try again');
+    } finally {
+      setCreatingFolder(false);
+    }
+  };
+
+  const handleBookmarkDeleted = (bookmarkId) => {
+    setBookmarks((prev) => removeBookmarkFromFolders(prev, bookmarkId));
+  };
+
+  const handleBookmarkCreated = ({ parentId, bookmark, index }) => {
+    if (!parentId || !bookmark) return;
+
+    const normalizedParentId = String(parentId);
+    const normalizedBookmark = {
+      ...bookmark,
+      parentId: String(bookmark.parentId || normalizedParentId),
+      ...(bookmark.url ? {} : { children: bookmark.children || [] }),
+    };
+
+    setBookmarks((prev) => {
+      let next = insertBookmarkToFolders(prev, normalizedParentId, normalizedBookmark, index);
+
+      // The display layer is "all folder cards tiled", new folders need to appear as independent cards.
+      if (!normalizedBookmark.url) {
+        const existsAsCard = next.some((folder) => String(folder.id) === String(normalizedBookmark.id));
+        if (!existsAsCard) {
+          next = [...next, normalizedBookmark];
+        }
+      }
+
+      return next;
+    });
+  };
+
+  const handleBookmarkUpdated = ({
+    id,
+    title,
+    url,
+    parentId,
+    previousParentId,
+  }) => {
+    setBookmarks((prev) => {
+      const currentBookmark = findBookmarkInFolders(prev, id);
+      if (!currentBookmark) return prev;
+
+      const fallbackParentId = currentBookmark.parentId ? String(currentBookmark.parentId) : '';
+      const normalizedNextParentId = parentId ? String(parentId) : fallbackParentId;
+      const normalizedPrevParentId = previousParentId
+        ? String(previousParentId)
+        : fallbackParentId;
+
+      const nextBookmark = {
+        ...currentBookmark,
+        ...(title !== undefined ? { title } : {}),
+        ...(url !== undefined ? { url } : {}),
+        ...(normalizedNextParentId ? { parentId: normalizedNextParentId } : {}),
+      };
+
+      // Edit within the same folder: update in place, keeping the sort order unchanged
+      if (
+        normalizedNextParentId &&
+        normalizedPrevParentId &&
+        normalizedNextParentId === normalizedPrevParentId
+      ) {
+        return updateBookmarkInFolders(prev, id, () => nextBookmark);
+      }
+
+      // Cross-folder: remove locally first, then append to the end of the target folder
+      const removed = removeBookmarkFromFolders(prev, id);
+      if (!normalizedNextParentId) {
+        return removed;
+      }
+      return appendBookmarkToFolder(removed, normalizedNextParentId, nextBookmark);
+    });
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery('');
+    if (searchInputRef.current) {
+      searchInputRef.current.focus();
+    }
+  };
+
   return (
     <div className="dashboard-container">
-      <div className="header-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '32px', position: 'relative' }}>
+      <div className="header-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '32px' }}>
         <div className="search-bar" style={{ margin: 0, flex: 1, maxWidth: '600px', position: 'relative' }}>
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="search-icon"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           <input 
             type="text" 
-            placeholder="搜索网页或书签..." 
+            placeholder="Search bookmarks..." 
             className="search-input"
+            ref={searchInputRef}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
+          {searchQuery.trim() && (
+            <button
+              type="button"
+              className="search-clear-btn"
+              aria-label="Clear search"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={handleClearSearch}
+            >
+              ×
+            </button>
+          )}
         </div>
-        
-        <button 
-          className="settings-btn" 
-          onClick={() => setShowSettings(true)}
-          style={{ 
-            position: 'absolute', 
-            right: 0, 
-            background: 'none', 
-            border: 'none', 
-            cursor: 'pointer',
-            color: 'var(--text-main)',
-            padding: '8px',
-            borderRadius: '50%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'background-color 0.2s',
-            boxShadow: 'var(--shadow-sm)',
-            backgroundColor: 'var(--bg-card)'
-          }}
-          title="设置"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-        </button>
       </div>
 
       {loading ? (
-        <div style={{textAlign: 'center', marginTop: 50}}>加载中...</div>
+        <div style={{textAlign: 'center', marginTop: 50}}>Loading...</div>
       ) : (
-        <Board initialCards={filteredBookmarks} onEditCard={(card) => setEditingCard(card)} columns={columns} />
+        <Board
+          initialCards={filteredBookmarks}
+          allFolders={bookmarks}
+          onEditCard={(card) => setEditingCard(card)}
+          onCreateFolder={handleOpenCreateFolderDialog}
+          onRefresh={refresh}
+          onBookmarkDeleted={handleBookmarkDeleted}
+          onBookmarkUpdated={handleBookmarkUpdated}
+          columns={columns}
+          newCardPlacementHint={newCardPlacementHint}
+        />
       )}
       
       {editingCard && (
         <EditDialog 
           card={editingCard} 
+          allFolders={bookmarks}
           onClose={() => setEditingCard(null)} 
+          onBookmarkDeleted={handleBookmarkDeleted}
+          onBookmarkUpdated={handleBookmarkUpdated}
+          onBookmarkCreated={handleBookmarkCreated}
           onRefresh={() => {
              refresh();
           }}
         />
       )}
 
-      {showSettings && (
-        <SettingsDialog 
-          currentColumns={columns}
-          onClose={() => setShowSettings(false)}
-          onSave={(newColumns) => {
-            setColumns(newColumns);
-            setShowSettings(false);
-          }}
-        />
-      )}
+      <CreateFolderDialog
+        targetCard={createFolderTarget}
+        defaultParentLabel="Bookmarks Bar"
+        saving={creatingFolder}
+        onCancel={() => {
+          if (creatingFolder) return;
+          setCreateFolderTarget(null);
+        }}
+        onSubmit={handleCreateFolder}
+      />
     </div>
   );
 }
