@@ -1,0 +1,10 @@
+{
+	"manifest_version": 3,
+	"name": "Bookmark Dashboard",
+	"version": "1.0.0",
+	"description": "A stunning bookmark dashboard similar to Start.me",
+	"permissions": ["bookmarks"],
+	"chrome_url_overrides": {
+		"newtab": "index.html"
+	}
+}

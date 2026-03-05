@@ -1,0 +1,42 @@
+import React from 'react';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import BookmarkItem from './BookmarkItem';
+
+export default function SortableItem({ data, containerId }) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({
+    id: data.id,
+    data: {
+      type: 'Item',
+      item: data,
+      containerId // 记录它原来处于哪个目录下
+    }
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  if (isDragging) {
+    return (
+       <div 
+         ref={setNodeRef} 
+         style={{...style, opacity: 0.4, height: 32, margin: '8px 16px', borderRadius: 4, background: 'var(--hover-bg)', border: '1px dashed var(--text-muted)'}}
+       />
+    )
+  }
+
+  return (
+    <div ref={setNodeRef} style={style}>
+      <BookmarkItem data={data} listeners={listeners} />
+    </div>
+  );
+}

@@ -1,0 +1,416 @@
+/* 追加的表单弹层样式 */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.dialog-content {
+  background: var(--bg-card);
+  width: 500px;
+  max-width: 90vw;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.dialog-title-editor {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 36px;
+}
+
+/* 查看模式 */
+.dialog-title-editor.view-mode .dialog-title-text {
+	font-size: 18px;
+	font-weight: 600;
+	color: var(--text-main);
+	line-height: 1.2;
+}
+
+.icon-btn.edit-title-btn {
+	background: none;
+	border: none;
+	color: var(--text-muted);
+	cursor: pointer;
+	padding: 4px;
+	border-radius: 4px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.icon-btn.edit-title-btn:hover {
+	background: var(--hover-bg);
+	color: var(--text-main);
+}
+
+/* 编辑模式：由于背景色只需要给标题，不需要整个容器带背景，我们将背景转移到 input */
+.dialog-title-editor.edit-mode {
+	width: 100%;
+}
+
+.dialog-title-input {
+	font-size: 18px;
+	font-weight: 600;
+	border: none;
+	outline: none;
+	background: transparent;
+	width: auto;
+	flex: 1;
+}
+
+.dialog-title-input.edit-active {
+	color: var(--text-main);
+	padding: 4px 8px;
+	background: rgba(52, 152, 219, 0.2);
+	border-radius: 4px;
+	margin-right: 8px; /* 和保存按钮保持一点间距 */
+}
+
+.save-title-btn {
+	padding: 0 12px;
+	font-size: 13px;
+	height: 28px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	line-height: 1;
+}
+
+.dialog-close-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.dialog-body {
+  padding: 24px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.dialog-add-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.dialog-add-row input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-btn);
+  font-size: 14px;
+  outline: none;
+}
+
+.dialog-add-row input:focus {
+  border-color: var(--accent);
+}
+
+.primary-btn {
+  background: var(--accent);
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: opacity 0.2s;
+}
+
+.primary-btn:hover {
+  opacity: 0.9;
+}
+
+.dialog-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.dialog-item-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  flex: 1;
+  overflow: hidden;
+}
+
+.dialog-item-info .icon {
+  background: #6c5ce7;
+  color: white;
+  border-radius: 4px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.dialog-item-info .text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dialog-item-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.dialog-item-actions button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.dialog-item-actions button:hover {
+  color: var(--text-main);
+}
+
+.dialog-footer {
+  padding: 16px 24px;
+  background: var(--hover-bg);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* ========== 设置弹窗专属样式 ========== */
+
+.settings-dialog {
+  width: 440px;
+  animation: settingsSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes settingsSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 设置头部标题 */
+.settings-header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-main);
+}
+
+.settings-header-title svg {
+  color: var(--accent);
+}
+
+.settings-header-title h3 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+/* 设置卡片 */
+.settings-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: linear-gradient(135deg, rgba(52, 152, 219, 0.06), rgba(52, 152, 219, 0.02));
+  border: 1px solid rgba(52, 152, 219, 0.12);
+  border-radius: 10px;
+  transition: border-color 0.2s;
+}
+
+.settings-card:hover {
+  border-color: rgba(52, 152, 219, 0.25);
+}
+
+.settings-card-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), #2980b9);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.settings-card-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-card-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 2px;
+}
+
+.settings-card-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* Stepper 控件 */
+.settings-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.stepper-btn {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: all 0.15s;
+}
+
+.stepper-btn:hover:not(:disabled) {
+  background: var(--hover-bg);
+  color: var(--accent);
+}
+
+.stepper-btn:active:not(:disabled) {
+  background: rgba(52, 152, 219, 0.1);
+}
+
+.stepper-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.stepper-value {
+  width: 36px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent);
+  border-left: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  line-height: 34px;
+  user-select: none;
+}
+
+/* 列数预览指示条 */
+.settings-columns-preview {
+  display: flex;
+  gap: 3px;
+  margin-top: 14px;
+  padding: 0 2px;
+}
+
+.preview-col {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--accent), #2980b9);
+  opacity: 0.6;
+  animation: previewFadeIn 0.3s ease forwards;
+}
+
+@keyframes previewFadeIn {
+  from {
+    opacity: 0;
+    transform: scaleY(0.3);
+  }
+  to {
+    opacity: 0.6;
+    transform: scaleY(1);
+  }
+}
+
+/* 设置弹窗底部 */
+.settings-footer {
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-settings-cancel {
+  padding: 8px 18px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--border-color);
+  background: white;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-settings-cancel:hover {
+  border-color: var(--text-muted);
+  color: var(--text-main);
+}
+
+.btn-settings-save {
+  padding: 8px 22px;
+  border-radius: var(--radius-btn);
+  border: none;
+  background: linear-gradient(135deg, var(--accent), #2980b9);
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(52, 152, 219, 0.3);
+}
+
+.btn-settings-save:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(52, 152, 219, 0.4);
+}
+
+.btn-settings-save:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 4px rgba(52, 152, 219, 0.3);
+}

@@ -1,0 +1,213 @@
+:root {
+	/* Colors */
+	--bg-primary: #3498db;
+	--bg-card: #ffffff;
+	--text-main: #333333;
+	--text-muted: #888888;
+	--text-link: #2980b9;
+	--border-color: #ecf0f1;
+	--hover-bg: #f8f9fa;
+	--accent: #3498db;
+	--danger: #e74c3c;
+
+	/* Shadows & Radius */
+	--radius-card: 12px;
+	--radius-btn: 6px;
+	--shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+	--shadow-md: 0 8px 16px rgba(0, 0, 0, 0.08);
+	--shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.12);
+
+	/* Layout */
+	--gap: 12px;
+	--card-width: 250px;
+}
+
+* {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+body {
+	font-family:
+		"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+		Arial, sans-serif;
+	background-color: var(--bg-primary);
+	color: var(--text-main);
+	height: 100vh;
+	overflow: hidden; /* 防止原生滚动条干扰拖拽 */
+}
+
+/* 主容器 */
+.dashboard-container {
+	display: flex;
+	flex-direction: column;
+	height: 100vh;
+	padding: 32px;
+}
+
+.search-bar {
+	margin: 0 auto 32px;
+	width: 100%;
+	max-width: 600px;
+	position: relative;
+}
+
+.search-input {
+	width: 100%;
+	padding: 12px 24px 12px 48px;
+	font-size: 16px;
+	border: none;
+	border-radius: 24px;
+	box-shadow: var(--shadow-md);
+	outline: none;
+	transition: box-shadow 0.2s;
+}
+
+.search-input:focus {
+	box-shadow: var(--shadow-lg);
+}
+
+.search-icon {
+	position: absolute;
+	left: 16px;
+	top: 50%;
+	transform: translateY(-50%);
+	color: var(--text-muted);
+}
+
+/* 瀑布流 / 响应式卡片网格区域 */
+.board-area {
+	flex: 1;
+	overflow-y: auto;
+	overflow-x: hidden;
+	padding-bottom: 64px;
+	/* display: flex;
+	gap: var(--gap);
+	flex-wrap: wrap;
+	align-items: flex-start; */
+	column-count: var(--columns, 5);
+	column-gap: var(--gap);
+	
+	/* Firefox 隐藏滚动条 */
+	scrollbar-width: none;
+}
+
+/* Chrome / Safari 隐藏滚动条 */
+.board-area::-webkit-scrollbar {
+	display: none;
+}
+
+/* 卡片贴 */
+.card-container {
+	background: var(--bg-card);
+	border-radius: var(--radius-card);
+	/* 在 columns 布局下，卡片自动填满列宽 */
+	width: 100%;
+	margin-bottom: var(--gap); /* 必须用 margin-bottom 替代 flex 的 row gap */
+	break-inside: avoid; /* 防止卡片被分成两列截断 */
+	box-shadow: var(--shadow-sm);
+	display: inline-flex; /* 配合 columns 防止一些奇怪的高度塌陷，也可以用 flex 或 block */
+	flex-direction: column;
+	overflow: hidden;
+	transition:
+		box-shadow 0.2s,
+		transform 0.2s;
+}
+
+.card-container.is-dragging {
+	opacity: 0.5;
+	box-shadow: var(--shadow-lg);
+	transform: scale(1.02);
+}
+
+.card-header {
+	padding: 16px;
+	font-weight: 600;
+	font-size: 15px;
+	border-bottom: 1px solid var(--border-color);
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	cursor: grab; /* 指示可拖拽 */
+}
+
+.card-header:active {
+	cursor: grabbing;
+}
+
+.card-actions {
+	display: flex;
+	gap: 8px;
+	color: var(--text-muted);
+}
+
+.card-actions button {
+	background: none;
+	border: none;
+	cursor: pointer;
+	color: inherit;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.card-actions button:hover {
+	color: var(--accent);
+}
+
+.card-list {
+	padding: 8px 0;
+	min-height: 50px; /* 允许空卡片拖入 */
+	list-style: none;
+}
+
+/* 书签项 */
+.bookmark-item {
+	padding: 8px 16px;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	cursor: pointer;
+	transition: background 0.2s;
+}
+
+.bookmark-item:hover {
+	background: var(--hover-bg);
+}
+
+.bookmark-item.is-dragging {
+	opacity: 0.5;
+	background: var(--hover-bg);
+}
+
+.bookmark-favicon {
+	width: 16px;
+	height: 16px;
+	border-radius: 2px;
+	object-fit: cover;
+	background: #eee;
+}
+
+.bookmark-title {
+	font-size: 13px;
+	color: var(--text-main);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	flex: 1;
+}
+
+.drag-handle {
+	cursor: grab;
+	color: var(--text-muted);
+	visibility: hidden; /* 默认隐藏，hover 时显示 */
+}
+
+.bookmark-item:hover .drag-handle {
+	visibility: visible;
+}
+
+.drag-handle:active {
+	cursor: grabbing;
+}
