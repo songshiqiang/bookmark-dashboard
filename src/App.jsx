@@ -17,18 +17,18 @@ function App() {
 
   useEffect(() => {
     localStorage.setItem('dashboard-columns', columns);
-    document.documentElement.style.setProperty('--columns', String(columns));
+    document.documentElement.style.setProperty('--columns', columns);
   }, [columns]);
 
-  // 当 bookmarks 刷新后，同步 editingCard 到最新数据
+  // 当书签数据更新时，同步更新正在编辑的卡片数据，防止对话框内容过时或因引用丢失而关闭
   useEffect(() => {
     if (editingCard) {
-      const updated = bookmarks.find(b => b.id === editingCard.id);
-      if (updated) {
-        setEditingCard(updated);
+      const updatedCard = bookmarks.find(b => b.id === editingCard.id);
+      if (updatedCard) {
+        setEditingCard(updatedCard);
       }
     }
-  }, [bookmarks]);
+  }, [bookmarks, editingCard]);
 
   const filteredBookmarks = React.useMemo(() => {
     if (!searchQuery.trim()) return bookmarks;
@@ -98,11 +98,13 @@ function App() {
       )}
       
       {editingCard && (
-         <EditDialog 
-           card={editingCard} 
-           onClose={() => setEditingCard(null)} 
-           onRefresh={refresh}
-         />
+        <EditDialog 
+          card={editingCard} 
+          onClose={() => setEditingCard(null)} 
+          onRefresh={() => {
+             refresh();
+          }}
+        />
       )}
 
       {showSettings && (

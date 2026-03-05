@@ -129,17 +129,25 @@ body {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	cursor: grab; /* 指示可拖拽 */
+	cursor: default; /* 移除 grab */
 }
 
 .card-header:active {
-	cursor: grabbing;
+	cursor: default;
 }
 
 .card-actions {
 	display: flex;
 	gap: 8px;
 	color: var(--text-muted);
+	visibility: hidden; /* 默认隐藏 */
+	transition: opacity 0.2s;
+	opacity: 0;
+}
+
+.card-container:hover .card-actions {
+	visibility: visible; /* 悬浮时可见 */
+	opacity: 1;
 }
 
 .card-actions button {
@@ -181,6 +189,14 @@ body {
 	background: var(--hover-bg);
 }
 
+.bookmark-item {
+	cursor: default;
+}
+
+.bookmark-item:active {
+	cursor: default;
+}
+
 .bookmark-favicon {
 	width: 16px;
 	height: 16px;
@@ -196,18 +212,4 @@ body {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	flex: 1;
-}
-
-.drag-handle {
-	cursor: grab;
-	color: var(--text-muted);
-	visibility: hidden; /* 默认隐藏，hover 时显示 */
-}
-
-.bookmark-item:hover .drag-handle {
-	visibility: visible;
-}
-
-.drag-handle:active {
-	cursor: grabbing;
 }

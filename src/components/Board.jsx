@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect, useCallback } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -26,10 +26,79 @@ export default function Board({ initialCards, onEditCard, columns }) {
   const [activeId, setActiveId] = useState(null);
   const [activeType, setActiveType] = useState(null);
   const [activeData, setActiveData] = useState(null);
+  const [effectiveColumns, setEffectiveColumns] = useState(() => Math.max(1, columns));
+  const boardRef = useRef(null);
 
   useEffect(() => {
     setCards(initialCards);
   }, [initialCards]);
+
+  const recalculateEffectiveColumns = useCallback(() => {
+    const boardElement = boardRef.current;
+    if (!boardElement || activeId) return;
+
+    const maxColumnsByCards = Math.max(1, cards.length || 1);
+    const maxColumns = Math.min(Math.max(1, columns), maxColumnsByCards);
+    const cardElements = boardElement.querySelectorAll('.card-container');
+
+    if (!cardElements.length) {
+      setEffectiveColumns(maxColumns);
+      return;
+    }
+
+    const boardHeight = boardElement.clientHeight;
+    if (!boardHeight) {
+      setEffectiveColumns(maxColumns);
+      return;
+    }
+
+    const columnGap = Number.parseFloat(window.getComputedStyle(boardElement).columnGap) || 0;
+    let usedColumns = 1;
+    let currentColumnHeight = 0;
+
+    cardElements.forEach((cardElement) => {
+      const cardHeight = cardElement.getBoundingClientRect().height;
+      if (cardHeight <= 0) return;
+
+      if (currentColumnHeight === 0) {
+        currentColumnHeight = cardHeight;
+        return;
+      }
+
+      if (currentColumnHeight + columnGap + cardHeight <= boardHeight) {
+        currentColumnHeight += columnGap + cardHeight;
+      } else {
+        usedColumns += 1;
+        currentColumnHeight = cardHeight;
+      }
+    });
+
+    const nextColumns = Math.max(1, Math.min(maxColumns, usedColumns));
+    setEffectiveColumns((prev) => (prev === nextColumns ? prev : nextColumns));
+  }, [activeId, cards, columns]);
+
+  useLayoutEffect(() => {
+    const frameId = window.requestAnimationFrame(() => {
+      recalculateEffectiveColumns();
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [recalculateEffectiveColumns]);
+
+  useEffect(() => {
+    const handleResize = () => {
+      window.requestAnimationFrame(() => {
+        recalculateEffectiveColumns();
+      });
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [recalculateEffectiveColumns]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -193,7 +262,7 @@ export default function Board({ initialCards, onEditCard, columns }) {
       onDragOver={onDragOver}
       onDragEnd={onDragEnd}
     >
-      <div className="board-area" style={{ columnCount: columns }}>
+      <div ref={boardRef} className="board-area" style={{ columnCount: effectiveColumns }}>
         <SortableContext items={cardIds} strategy={rectSortingStrategy}>
           {cards.map(card => (
             <SortableCard key={card.id} data={card} onEditCard={onEditCard} />

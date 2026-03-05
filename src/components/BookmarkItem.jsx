@@ -1,5 +1,4 @@
-import React from 'react';
-import { GripVertical, Folder } from 'lucide-react';
+import { Folder } from 'lucide-react';
 
 export default function BookmarkItem({ data, listeners }) {
   const isFolder = !data.url;
@@ -15,7 +14,7 @@ export default function BookmarkItem({ data, listeners }) {
   };
 
   return (
-    <li className="bookmark-item" onClick={handleClick}>
+    <li className="bookmark-item" onClick={handleClick} onKeyUp={(e) => e.key === 'Enter' && handleClick()} {...listeners} tabIndex={0} role="button">
       {isFolder ? (
          <div className="bookmark-favicon" style={{ background: 'var(--hover-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Folder size={14} color="var(--text-muted)" />
@@ -26,10 +25,6 @@ export default function BookmarkItem({ data, listeners }) {
          <div className="bookmark-favicon" style={{background: '#ccc'}} />
       )}
       <span className="bookmark-title">{data.title}</span>
-      {/* 拖拽把手：传入 listeners 并阻止点击冒泡（避免触发父级的链接打开） */}
-      <div className="drag-handle" {...listeners} onClick={e => e.stopPropagation()}>
-         <GripVertical size={14} />
-      </div>
     </li>
   )
 }
