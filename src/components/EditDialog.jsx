@@ -1,57 +1,94 @@
 import React, { useState } from 'react';
-import { X, Edit2, Trash2 } from 'lucide-react';
+import { Edit2, Trash2, X } from 'lucide-react';
 import { updateBookmark, removeBookmark, createBookmark } from '../lib/bookmarks';
+import BookmarkEditDialog from './BookmarkEditDialog';
 
-export default function EditDialog({ card, onClose, onRefresh }) {
+
+
+export default function EditDialog({
+  card,
+  allFolders,
+  onClose,
+  onRefresh,
+  onBookmarkDeleted,
+  onBookmarkUpdated,
+  onBookmarkCreated,
+}) {
   const [title, setTitle] = useState(card.title || '');
   const [urlInput, setUrlInput] = useState('');
   
-  // 正在编辑的书签子项的 ID
-  const [editingItemId, setEditingItemId] = useState(null);
-  const [editItemTitle, setEditItemTitle] = useState('');
-  const [editItemUrl, setEditItemUrl] = useState('');
+  // Currently editing bookmark child item
+  const [editingBookmark, setEditingBookmark] = useState(null);
 
-  // 正在编辑的主卡片标题
+  // Currently editing main card title
   const [isEditingTitle, setIsEditingTitle] = useState(false);
 
+
   if (!card) return null;
+  const currentCardParentId = String(card.parentId || '');
 
   const handleUpdateTitle = async () => {
     if (title && title !== card.title) {
       await updateBookmark(card.id, { title });
-      onRefresh();
+
+      if (onBookmarkUpdated) {
+        onBookmarkUpdated({
+          id: card.id,
+          title,
+          parentId: currentCardParentId,
+          previousParentId: currentCardParentId,
+        });
+      } else if (onRefresh) {
+        onRefresh();
+      }
     }
     setIsEditingTitle(false);
   };
 
   const handleAddUrl = async () => {
-    if (urlInput.trim()) {
-      await createBookmark({
+    const nextUrl = urlInput.trim();
+    if (nextUrl) {
+      const created = await createBookmark({
         parentId: card.id,
-        title: urlInput, // 直接用 url 当作 title
-        url: urlInput
+        title: nextUrl, // Use URL as title
+        url: nextUrl,
       });
       setUrlInput('');
+
+      if (onBookmarkCreated) {
+        onBookmarkCreated({
+          parentId: card.id,
+          bookmark: {
+            ...created,
+            parentId: String(created?.parentId || card.id),
+          },
+          index: Number.isInteger(created?.index) ? created.index : null,
+        });
+      } else if (onRefresh) {
+        onRefresh();
+      }
+    }
+  };
+
+  const handleDeleteCard = async () => {
+    await removeBookmark(card.id);
+    if (onBookmarkDeleted) {
+      onBookmarkDeleted(card.id);
+    } else if (onRefresh) {
       onRefresh();
     }
+    onClose();
   };
 
   const handleRemoveItem = async (id) => {
      await removeBookmark(id);
-     onRefresh();
+     if (onBookmarkDeleted) {
+       onBookmarkDeleted(id);
+     } else if (onRefresh) {
+       onRefresh();
+     }
   };
 
-  const startEditItem = (child) => {
-     setEditingItemId(child.id);
-     setEditItemTitle(child.title || '');
-     setEditItemUrl(child.url || '');
-  };
-
-  const saveEditItem = async (id) => {
-     await updateBookmark(id, { title: editItemTitle, url: editItemUrl });
-     setEditingItemId(null);
-     onRefresh();
-  };
 
   return (
     <div className="dialog-overlay" onClick={onClose}>
@@ -98,49 +135,38 @@ export default function EditDialog({ card, onClose, onRefresh }) {
              <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleAddUrl(); }} className="primary-btn">添加</button>
            </div>
            
-           <ul className="dialog-list">
-             {(card.children || []).map(child => (
-                <li key={child.id} className="dialog-list-item">
-                  <div className="dialog-item-info">
-                     {editingItemId === child.id ? (
-                        <div style={{display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, marginRight: '12px'}}>
-                           <input 
-                             value={editItemTitle} 
-                             onChange={e => setEditItemTitle(e.target.value)} 
-                             placeholder="标题"
-                             style={{padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', fontSize: '13px'}}
-                           />
-                           <input 
-                             value={editItemUrl} 
-                             onChange={e => setEditItemUrl(e.target.value)} 
-                             placeholder="URL"
-                             style={{padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', fontSize: '12px'}}
-                           />
-                        </div>
-                     ) : (
-                        <>
-                           <span className="icon">{child.url ? '🔗' : '📁'}</span>
-                           <span className="text">{child.title || child.url}</span>
-                        </>
-                     )}
-                  </div>
-                  <div className="dialog-item-actions">
-                     {editingItemId === child.id ? (
-                        <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); saveEditItem(child.id); }} style={{color: 'var(--accent)', fontSize: '13px', fontWeight: 'bold'}}>保存</button>
-                     ) : (
-                        <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); startEditItem(child); }}><Edit2 size={14} /></button>
-                     )}
-                     <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleRemoveItem(child.id); }}><Trash2 size={14} /></button>
-                  </div>
-               </li>
-             ))}
-           </ul>
+            <ul className="dialog-list">
+              {(card.children || []).map(child => (
+                 <li key={child.id} className="dialog-list-item">
+                   <div className="dialog-item-info">
+                      <span className="icon">{child.url ? '🔗' : '📁'}</span>
+                      <span className="text">{child.title || child.url}</span>
+                   </div>
+                   <div className="dialog-item-actions">
+                      <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setEditingBookmark(child); }}><Edit2 size={14} /></button>
+                      <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleRemoveItem(child.id); }}><Trash2 size={14} /></button>
+                   </div>
+                </li>
+              ))}
+            </ul>
+
         </div>
         
         <div className="dialog-footer">
-          <button type="button" className="primary-btn" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); }}>完成</button>
+          <button type="button" className="bookmark-edit-delete" onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDeleteCard(); }}>Delete Card</button>
+          <button type="button" className="primary-btn" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); }}>Done</button>
         </div>
+
+        {editingBookmark && (
+          <BookmarkEditDialog
+            bookmark={editingBookmark}
+            folders={allFolders}
+            onClose={() => setEditingBookmark(null)}
+            onRefresh={onRefresh}
+          />
+        )}
       </div>
     </div>
+
   );
 }
