@@ -1,12 +1,19 @@
 import React from 'react';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import SortableItem from './SortableItem';
-import BookmarkItem from './BookmarkItem';
 import { Edit2, MoreHorizontal } from 'lucide-react';
 
-export default function Card({ data, listeners, isDragging, isOverlay, onEditCard }) {
+export default function Card({
+  data,
+  listeners,
+  isDragging,
+  isOverlay,
+  onEditCard,
+  onEditItem,
+}) {
   const children = data.children || [];
-  const itemIds = children.map(i => i.id);
+  const visibleItems = children.filter((item) => Boolean(item.url));
+  const itemIds = visibleItems.map((item) => item.id);
 
   return (
     <div className={`card-container ${isDragging ? 'is-dragging' : ''} ${isOverlay ? 'is-overlay' : ''}`}>
@@ -15,7 +22,6 @@ export default function Card({ data, listeners, isDragging, isOverlay, onEditCar
         <span>{data.title}</span>
         <div className="card-actions" onPointerDown={e => e.stopPropagation()}>
            <button title="编辑该卡片" onClick={() => onEditCard && onEditCard(data)} type="button"><Edit2 size={14} /></button>
-       
         </div>
       </div>
       
@@ -23,8 +29,13 @@ export default function Card({ data, listeners, isDragging, isOverlay, onEditCar
       {/* TODO: 这里需要一个 Droppable 层使得即使空列表也能接受放入，为简便，使用SortableContext兜底 */}
       <ul className="card-list">
         <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
-          {children.map(item => (
-            <SortableItem key={item.id} data={item} containerId={data.id} />
+          {visibleItems.map(item => (
+            <SortableItem
+              key={item.id}
+              data={item}
+              containerId={data.id}
+              onEditItem={onEditItem}
+            />
           ))}
         </SortableContext>
       </ul>

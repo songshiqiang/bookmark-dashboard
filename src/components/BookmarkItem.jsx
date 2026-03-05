@@ -1,6 +1,6 @@
-import { Folder } from 'lucide-react';
+import { Edit2, Folder } from 'lucide-react';
 
-export default function BookmarkItem({ data, listeners }) {
+export default function BookmarkItem({ data, listeners, attributes, onEdit }) {
   const isFolder = !data.url;
   
   const faviconUrl = !isFolder && data.url 
@@ -14,7 +14,15 @@ export default function BookmarkItem({ data, listeners }) {
   };
 
   return (
-    <li className="bookmark-item" onClick={handleClick} onKeyUp={(e) => e.key === 'Enter' && handleClick()} {...listeners} tabIndex={0} role="button">
+    <li
+      className="bookmark-item"
+      onClick={handleClick}
+      onKeyUp={(e) => e.key === 'Enter' && handleClick()}
+      {...listeners}
+      {...attributes}
+      tabIndex={0}
+      role="button"
+    >
       {isFolder ? (
          <div className="bookmark-favicon" style={{ background: 'var(--hover-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Folder size={14} color="var(--text-muted)" />
@@ -25,6 +33,22 @@ export default function BookmarkItem({ data, listeners }) {
          <div className="bookmark-favicon" style={{background: '#ccc'}} />
       )}
       <span className="bookmark-title">{data.title}</span>
+      {onEdit && (
+        <button
+          type="button"
+          className="bookmark-item-edit-btn"
+          title="编辑书签"
+          aria-label="编辑书签"
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onEdit(data);
+          }}
+        >
+          <Edit2 size={12} />
+        </button>
+      )}
     </li>
   )
 }

@@ -3,7 +3,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import BookmarkItem from './BookmarkItem';
 
-export default function SortableItem({ data, containerId }) {
+export default function SortableItem({ data, containerId, onEditItem }) {
   const {
     attributes,
     listeners,
@@ -36,7 +36,16 @@ export default function SortableItem({ data, containerId }) {
 
   return (
     <div ref={setNodeRef} style={style}>
-      <BookmarkItem data={data} listeners={listeners} />
+      <BookmarkItem
+        data={data}
+        listeners={listeners}
+        attributes={attributes}
+        onEdit={
+          onEditItem
+            ? () => onEditItem(data, containerId)
+            : undefined
+        }
+      />
     </div>
   );
 }
