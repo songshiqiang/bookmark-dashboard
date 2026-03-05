@@ -12,7 +12,7 @@
 
 .dialog-content {
   background: var(--bg-card);
-  width: 500px;
+  width: 640px;
   max-width: 90vw;
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-lg);
