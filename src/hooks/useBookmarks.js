@@ -1,27 +1,29 @@
 import { useState, useEffect, useCallback } from 'react';
-import { getBookmarkTree } from '../lib/bookmarks';
+import { getBookmarkTree, isBookmarkAutoRefreshSuppressed } from '../lib/bookmarks';
 
 export function useBookmarks() {
   const [bookmarks, setBookmarks] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchBookmarks = useCallback(async () => {
-    setLoading(true);
+  const fetchBookmarks = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setLoading(true);
+    }
     try {
       const tree = await getBookmarkTree();
-      // 递归展平找出所有包含 children 的节点（排除根节点 0 和第一层可能仅作包裹作用的节点，例如书签栏、其他书签，但视情况保留）
-      // 标准 Chrome 下：
-      // "0" 根节点
-      // "1" 书签栏
-      // "2" 其他书签
-      // 我们希望将 "1" 和 "2" 内部凡是带有 children 的节点全部挑出来作为独立卡片
+      // Recursively flatten to find all nodes containing children (exclude root node 0 and potentially decorative top-level nodes like "Bookmarks Bar", "Other Bookmarks", but keep as needed)
+      // Standard Chrome:
+      // "0" Root node
+      // "1" Bookmarks Bar
+      // "2" Other Bookmarks
+      // We want to pick out all nodes with children inside "1" and "2" as independent cards
       const allFolders = [];
       const extractAllFolders = (nodes) => {
         for (const node of nodes) {
-           // 如果有 children 就可以作为一个潜在的卡片
+           // If it has children, it can be a potential card
            if (node.children) {
-             // 我们排除根节点(id='0')，通常也把'书签栏'和'其他书签'本身当做卡片（如果它们里面有直接的书签）
-             // 或者把所有内部节点无论怎样都当做卡片
+             // Exclude root node (id='0'), typically treat "Bookmarks Bar" and "Other Bookmarks" as cards (if they have direct bookmarks)
+             // Or treat all internal nodes as cards anyway
              if (node.id !== "0") {
                 allFolders.push(node);
              }
@@ -31,22 +33,27 @@ export function useBookmarks() {
       }
       extractAllFolders(tree);
 
-      // 对于 Mock 数据可能没有完整的 0, 1, 2 层级
-      // 我们统一：所有带 children 的 node 都展示出来
+      // For Mock data which may not have complete 0, 1, 2 hierarchy
+      // We unify: display all nodes with children
       setBookmarks(allFolders);
     } catch (e) {
       console.error(e);
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     fetchBookmarks();
 
-    // 监听 chrome 书签相关的变更并自动刷新
+    // Listen for chrome bookmark changes and auto refresh
     if (typeof chrome !== 'undefined' && chrome.bookmarks) {
-      const handleChanged = () => fetchBookmarks();
+      const handleChanged = () => {
+        if (isBookmarkAutoRefreshSuppressed()) return;
+        fetchBookmarks({ silent: true });
+      };
       chrome.bookmarks.onCreated.addListener(handleChanged);
       chrome.bookmarks.onRemoved.addListener(handleChanged);
       chrome.bookmarks.onChanged.addListener(handleChanged);
