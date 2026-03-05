@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
 
 const DEFAULT_FOLDER_TITLE = 'New Folder';
@@ -12,20 +12,6 @@ export default function CreateFolderDialog({
 }) {
   const [title, setTitle] = useState('');
   const shouldCloseOnOverlayClickRef = useRef(false);
-  const titleInputRef = useRef(null);
-
-  useEffect(() => {
-    if (!targetCard) return;
-    setTitle('');
-
-    const frame = window.requestAnimationFrame(() => {
-      if (titleInputRef.current) {
-        titleInputRef.current.focus();
-      }
-    });
-
-    return () => window.cancelAnimationFrame(frame);
-  }, [targetCard]);
 
   if (!targetCard) return null;
 
@@ -72,12 +58,12 @@ export default function CreateFolderDialog({
           <label className="bookmark-edit-field">
             <span>Folder Name</span>
             <input
-              ref={titleInputRef}
               type="text"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder={DEFAULT_FOLDER_TITLE}
               disabled={saving}
+              autoFocus
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault();

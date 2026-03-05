@@ -435,6 +435,7 @@ function App() {
       )}
 
       <CreateFolderDialog
+        key={createFolderTarget ? String(createFolderTarget.id) : 'create-folder-dialog-closed'}
         targetCard={createFolderTarget}
         defaultParentLabel="Bookmarks Bar"
         saving={creatingFolder}
