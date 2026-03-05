@@ -28,7 +28,7 @@ export default function SortableCard({ data, isOverlay, onEditCard }) {
     return (
       <div 
          ref={setNodeRef} 
-         style={{...style, opacity: 0.3, width: 'var(--card-width)', minHeight: 150, background: 'var(--hover-bg)', borderRadius: 'var(--radius-card)', border: '2px dashed var(--accent)'}} 
+         style={{...style, opacity: 0.3, width: '100%', minHeight: 150, background: 'var(--hover-bg)', borderRadius: 'var(--radius-card)', border: '2px dashed var(--accent)'}} 
       />
     );
   }

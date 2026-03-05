@@ -88,6 +88,7 @@ body {
 	align-items: flex-start; */
 	column-count: var(--columns, 5);
 	column-gap: var(--gap);
+	column-fill: auto;
 	
 	/* Firefox 隐藏滚动条 */
 	scrollbar-width: none;

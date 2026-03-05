@@ -1,5 +1,8 @@
+import React from 'react';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import SortableItem from './SortableItem';
-import { Edit2 } from 'lucide-react';
+import BookmarkItem from './BookmarkItem';
+import { Edit2, MoreHorizontal } from 'lucide-react';
 
 export default function Card({ data, listeners, isDragging, isOverlay, onEditCard }) {
   const children = data.children || [];
@@ -11,7 +14,8 @@ export default function Card({ data, listeners, isDragging, isOverlay, onEditCar
       <div className="card-header" {...listeners}>
         <span>{data.title}</span>
         <div className="card-actions" onPointerDown={e => e.stopPropagation()}>
-           <button title="编辑该卡片" onClick={() => onEditCard?.(data)} type="button"><Edit2 size={14} /></button>
+           <button title="编辑该卡片" onClick={() => onEditCard && onEditCard(data)} type="button"><Edit2 size={14} /></button>
+       
         </div>
       </div>
       
