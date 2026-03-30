@@ -1,5 +1,6 @@
 import { execSync } from 'child_process';
 import { existsSync, rmSync } from 'fs';
+import process from 'node:process';
 import { resolve } from 'path';
 
 /**

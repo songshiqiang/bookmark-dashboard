@@ -1,4 +1,3 @@
-/* global chrome */
 import React, { useState, useEffect, useRef, useLayoutEffect, useCallback, useMemo } from 'react';
 import {
   DndContext,
@@ -22,9 +21,40 @@ import BookmarkItem from './BookmarkItem';
 import Card from './Card';
 import BookmarkEditDialog from './BookmarkEditDialog';
 import { moveBookmark } from '../lib/bookmarks';
+import {
+  mergeVisibleCardOrder,
+  sortCardsByPersistedOrder,
+  syncCardOrderWithCards,
+} from '../lib/boardLayout';
 
+const CARD_ORDER_STORAGE_KEY = 'dashboard-card-order';
 const CARD_COLUMN_STORAGE_KEY = 'dashboard-card-column-map';
 const CARD_COLUMN_COUNT_KEY = 'dashboard-card-column-count';
+
+const arraysEqual = (left, right) =>
+  left.length === right.length && left.every((value, index) => value === right[index]);
+
+const readPersistedCardOrder = () => {
+  try {
+    const raw = localStorage.getItem(CARD_ORDER_STORAGE_KEY);
+    if (!raw) return [];
+
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+
+    const seen = new Set();
+    return parsed.reduce((acc, id) => {
+      const normalizedId = String(id);
+      if (seen.has(normalizedId)) return acc;
+      seen.add(normalizedId);
+      acc.push(normalizedId);
+      return acc;
+    }, []);
+  } catch (error) {
+    console.warn('Failed to parse persisted card order:', error);
+    return [];
+  }
+};
 
 const readPersistedCardColumnMap = () => {
   try {
@@ -64,19 +94,47 @@ export default function Board({
   const [activeData, setActiveData] = useState(null);
   const [editingBookmark, setEditingBookmark] = useState(null);
   const [effectiveColumns, setEffectiveColumns] = useState(() => Math.max(1, columns));
+  const [cardOrder, setCardOrder] = useState(() => readPersistedCardOrder());
   const [cardColumnMap, setCardColumnMap] = useState(() => readPersistedCardColumnMap());
   const boardRef = useRef(null);
   const boardMainRef = useRef(null);
   const dragPreviewCardsRef = useRef(cards);
+  const latestCardsRef = useRef(cards);
   const lastCardDragTopRef = useRef(null);
+  const orderedAllFolders = useMemo(
+    () => sortCardsByPersistedOrder(allFolders || [], cardOrder),
+    [allFolders, cardOrder]
+  );
   const stableCards = useMemo(
-    () => (allFolders && allFolders.length ? allFolders : cards),
-    [allFolders, cards]
+    () => (orderedAllFolders.length ? orderedAllFolders : cards),
+    [orderedAllFolders, cards]
   );
 
   useEffect(() => {
-    setCards(initialCards);
-  }, [initialCards]);
+    setCards(sortCardsByPersistedOrder(initialCards, cardOrder));
+  }, [initialCards, cardOrder]);
+
+  useEffect(() => {
+    latestCardsRef.current = cards;
+  }, [cards]);
+
+  useEffect(() => {
+    const cardsForOrder =
+      orderedAllFolders.length > 0 ? orderedAllFolders : initialCards || [];
+
+    setCardOrder((prev) => {
+      const next = syncCardOrderWithCards(cardsForOrder, prev);
+      return arraysEqual(prev, next) ? prev : next;
+    });
+  }, [orderedAllFolders, initialCards]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CARD_ORDER_STORAGE_KEY, JSON.stringify(cardOrder));
+    } catch (error) {
+      console.warn('Failed to persist card order:', error);
+    }
+  }, [cardOrder]);
 
   useEffect(() => {
     try {
@@ -255,6 +313,16 @@ export default function Board({
     })
   );
 
+  const moveBookmarkAndRefresh = useCallback(
+    async (bookmarkId, targetData) => {
+      await moveBookmark(bookmarkId, targetData);
+      if (onRefresh) {
+        await onRefresh({ silent: true });
+      }
+    },
+    [onRefresh]
+  );
+
   const getColumnIndexFromX = useCallback((x) => {
     if (!Number.isFinite(x)) return null;
     const columnElements = Array.from(
@@ -348,6 +416,32 @@ export default function Board({
     return null;
   }, []);
 
+  const getCardInsertTargetInColumn = useCallback(({
+    activeCardId,
+    targetColumnIndex,
+    activeRect,
+    isMovingUp,
+    isMovingDown,
+  }) => {
+    if (
+      !activeRect ||
+      !Number.isInteger(targetColumnIndex) ||
+      targetColumnIndex < 0
+    ) {
+      return null;
+    }
+
+    const shellElements = getColumnCardShells(targetColumnIndex, activeCardId);
+    if (!shellElements.length) return null;
+
+    if (isMovingUp) {
+      for (const shellElement of shellElements) {
+        const rect = shellElement.getBoundingClientRect();
+        const intersectsByTop =
+          activeRect.top >= rect.top && activeRect.top <= rect.bottom;
+        if (intersectsByTop) {
+          return {
+            cardId: shellElement.dataset.cardId,
             insertPosition: 'before',
           };
         }
@@ -398,6 +492,17 @@ export default function Board({
     const anchorCardId = String(newCardPlacementHint?.anchorCardId || '');
     if (!nextCardId || !anchorCardId) return;
 
+    setCardOrder((prev) => {
+      const next = prev.filter((id) => id !== nextCardId);
+      const anchorIndex = next.indexOf(anchorCardId);
+      if (anchorIndex === -1) {
+        next.push(nextCardId);
+      } else {
+        next.splice(anchorIndex + 1, 0, nextCardId);
+      }
+      return arraysEqual(prev, next) ? prev : next;
+    });
+
     setCardColumnMap((prev) => {
       let anchorColumn = prev[anchorCardId];
       if (!Number.isInteger(anchorColumn) || anchorColumn < 0) {
@@ -421,173 +526,18 @@ export default function Board({
 
   const onDragStart = (event) => {
     const { active } = event;
-    const type = active.data.current?.type;
-    setActiveId(active.id);
-    setActiveType(type);
-
-    if (type === 'Item') {
-      dragPreviewCardsRef.current = cards;
-    }
-
-    if (type === 'Card') {
-      lastCardDragTopRef.current = active.rect.current?.initial?.top ?? null;
-      setActiveData(active.data.current.card);
-      return;
-    }
-
-    setActiveData(active.data.current?.item || null);
-  };
-
-  const updateCardDragPreview = useCallback((active) => {
-    if (!active) return;
-
-    const targetColumn = getDragCardTargetColumnIndex(active);
-    assignCardToColumn(active.id, targetColumn);
-
-    const activeRect = active.rect.current?.translated || active.rect.current?.initial;
-    if (!activeRect) return;
-
-    const previousTop = lastCardDragTopRef.current;
-    const currentTop = activeRect.top;
-    lastCardDragTopRef.current = currentTop;
-    if (!Number.isFinite(previousTop)) return;
-
-    const dragDeltaY = currentTop - previousTop;
-    if (Math.abs(dragDeltaY) < 0.01) return;
-
-    const isMovingUp = dragDeltaY < 0;
-    const isMovingDown = dragDeltaY > 0;
-    const insertTarget = getCardInsertTargetInColumn({
-      activeCardId: active.id,
-      targetColumnIndex: targetColumn,
-      activeRect,
-      isMovingUp,
-      isMovingDown,
-    });
-
-    if (!insertTarget?.cardId) return;
-
-    setCards((prev) => {
-      const activeIndex = prev.findIndex((card) => card.id === active.id);
-      const overIndex = prev.findIndex((card) => card.id === insertTarget.cardId);
-      if (activeIndex === -1 || overIndex === -1) return prev;
-
-      let targetIndex =
-        insertTarget.insertPosition === 'before' ? overIndex : overIndex + 1;
-      if (activeIndex < targetIndex) {
-        targetIndex -= 1;
-      }
-
-      const boundedTargetIndex = Math.max(0, Math.min(prev.length - 1, targetIndex));
-      if (boundedTargetIndex === activeIndex) return prev;
-
-      return arrayMove(prev, activeIndex, boundedTargetIndex);
-    });
-  }, [assignCardToColumn, getCardInsertTargetInColumn, getDragCardTargetColumnIndex]);
-
-  const onDragMove = (event) => {
-    const { active } = event;
-    if (active?.data?.current?.type !== 'Card') return;
-    updateCardDragPreview(active);
-  };
-
-  const onDragOver = (event) => {
-    const { active, over } = event;
-    const activeDragType = active.data.current?.type;
-
-    if (activeDragType === 'Card') {
-      updateCardDragPreview(active);
-      return;
-    }
-
-    if (!over) {
-      if (activeDragType === 'Item') {
-        setCards((prev) =>
-          prev === dragPreviewCardsRef.current ? prev : dragPreviewCardsRef.current
-        );
-      }
-      return;
-    }
-
-    const activeId = active.id;
-    const overId = over.id;
-    if (activeId === overId) return;
-
-    const isActiveItem = active.data.current?.type === 'Item';
-    const isOverItem = over.data.current?.type === 'Item';
-    if (!isActiveItem) return;
-
-    const activeContainerId = active.data.current.containerId;
-    const overContainerId = isOverItem ? over.data.current.containerId : overId;
-
-    if (!activeContainerId || !overContainerId || activeContainerId === overContainerId) {
-      return;
-    }
-
-    setCards((prev) => {
-      const activeContainerIndex = prev.findIndex((card) => card.id === activeContainerId);
-      const overContainerIndex = prev.findIndex((card) => card.id === overContainerId);
-      if (activeContainerIndex === -1 || overContainerIndex === -1) {
-        return prev;
-      }
-
-      const newCards = [...prev];
-      const activeItems = [...newCards[activeContainerIndex].children];
-      const overItems = [...newCards[overContainerIndex].children];
-
-      const activeItemIndex = activeItems.findIndex((item) => item.id === activeId);
-      if (activeItemIndex === -1) return prev;
-      const activeItemProps = activeItems[activeItemIndex];
-      activeItems.splice(activeItemIndex, 1);
-
-      const overItemIndex = isOverItem
-        ? overItems.findIndex((item) => item.id === overId)
-        : overItems.length;
-      const insertAt = overItemIndex === -1 ? overItems.length : overItemIndex;
-      overItems.splice(insertAt, 0, activeItemProps);
-
-      newCards[activeContainerIndex] = {
-        ...newCards[activeContainerIndex],
-        children: activeItems,
-      };
-      newCards[overContainerIndex] = {
-        ...newCards[overContainerIndex],
-        children: overItems,
-      };
-
-      active.data.current.containerId = overContainerId;
-      return newCards;
-    });
-  };
-
-  const onDragCancel = () => {
-    if (activeType === 'Item') {
-      setCards((prev) =>
-        prev === dragPreviewCardsRef.current ? prev : dragPreviewCardsRef.current
-      );
-    }
-
-    setActiveId(null);
-    setActiveType(null);
-    setActiveData(null);
-    lastCardDragTopRef.current = null;
-  };
-
-  const collisionDetectionStrategy = useCallback((args) => closestCorners(args), []);
-
-  const onDragStart = (event) => {
-    const { active } = event;
     const dragType = active.data.current?.type;
     setActiveId(active.id);
     setActiveType(dragType);
 
     if (dragType === 'Item') {
-      dragPreviewCardsRef.current = cards;
+      dragPreviewCardsRef.current = latestCardsRef.current;
       setActiveData(active.data.current?.item || null);
       return;
     }
 
     if (dragType === 'Card') {
+      dragPreviewCardsRef.current = latestCardsRef.current;
       lastCardDragTopRef.current = active.rect.current?.initial?.top ?? null;
       setActiveData(active.data.current?.card || null);
       return;
@@ -717,7 +667,7 @@ export default function Board({
   };
 
   const onDragCancel = () => {
-    if (activeType === 'Item') {
+    if (activeType === 'Item' || activeType === 'Card') {
       setCards((prev) =>
         prev === dragPreviewCardsRef.current ? prev : dragPreviewCardsRef.current
       );
@@ -729,8 +679,6 @@ export default function Board({
     lastCardDragTopRef.current = null;
   };
 
-  // Sync to chrome: get whether to place before or after which node
-  // Because move in chrome api requires parentId and index
   const onDragEnd = async (event) => {
     const { active, over } = event;
     const dragType = active.data.current?.type;
@@ -741,33 +689,34 @@ export default function Board({
     setActiveData(null);
     lastCardDragTopRef.current = null;
 
-    if (dragType === 'Item' && !over) {
-      setCards(dragPreviewCardsRef.current || initialCards);
+    // Card dragging only affects dashboard layout. It should not mutate the
+    // underlying Chrome bookmark tree.
+    if (dragType === 'Card') {
+      const targetColumn = getDragCardTargetColumnIndex(active);
+      assignCardToColumn(activeDragId, targetColumn);
+
+      const previewCards = latestCardsRef.current || cards;
+      const allCardsForOrder =
+        orderedAllFolders.length > 0 ? orderedAllFolders : previewCards;
+
+      setCardOrder((prev) => {
+        const next = mergeVisibleCardOrder({
+          allCards: allCardsForOrder,
+          currentOrder: prev,
+          visibleCards: previewCards,
+        });
+        return arraysEqual(prev, next) ? prev : next;
+      });
       return;
     }
 
-    if (!over) return;
-    const overId = over.id;
-    
-    if (active.data.current?.type === 'Card') {
-      const targetColumn = getDragCardTargetColumnIndex(active);
-      assignCardToColumn(activeDragId, targetColumn);
-      if (activeDragId === overId) return;
-      
-      const currentIndex = cards.findIndex((card) => card.id === activeDragId);
-      const targetIndex = currentIndex === -1 ? cards.findIndex((card) => card.id === overId) : currentIndex;
-      if (targetIndex === -1) return;
-      const targetCard = cards[targetIndex];
-      // simplified logic for moving cards in Chrome bookmarks
-      if (typeof chrome !== 'undefined' && chrome.bookmarks) {
-         chrome.bookmarks.get(targetCard.id, (nodes) => {
-           if (nodes[0].parentId) {
-              moveBookmark(activeDragId, { parentId: nodes[0].parentId, index: targetIndex });
-           }
-         });
+    if (!over) {
+      if (dragType === 'Item') {
+        setCards(dragPreviewCardsRef.current || initialCards);
       }
       return;
     }
+    const overId = over.id;
 
     if (active.data.current?.type === 'Item') {
       const containerId = active.data.current.containerId;
@@ -788,14 +737,22 @@ export default function Board({
           setCards(newCards);
 
           // Sync to Chrome API
-          moveBookmark(activeDragId, { parentId: containerId, index: overIndex });
+          await moveBookmarkAndRefresh(activeDragId, {
+            parentId: containerId,
+            index: overIndex,
+          });
         } else if (activeIndex !== -1) {
           // Cross-container drag end: onDragOver already handled UI update, sync Chrome API here
-          moveBookmark(activeDragId, { parentId: containerId, index: activeIndex });
+          await moveBookmarkAndRefresh(activeDragId, {
+            parentId: containerId,
+            index: activeIndex,
+          });
         }
       }
     }
   };
+
+  const collisionDetectionStrategy = useCallback((args) => closestCorners(args), []);
 
   const dropAnimation = {
     sideEffects: defaultDropAnimationSideEffects({
@@ -847,7 +804,6 @@ export default function Board({
       parentId: item.parentId ? String(item.parentId) : resolvedContainerId,
     });
   }, []);
-  const collisionDetectionStrategy = useCallback((args) => closestCorners(args), []);
 
   return (
     <DndContext

@@ -1,6 +1,5 @@
 import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { Plus } from 'lucide-react';
 import Card from './Card';
 
@@ -16,7 +15,6 @@ export default function SortableCard({
     attributes,
     listeners,
     setNodeRef,
-    transform,
     transition,
     isDragging
   } = useSortable({
@@ -27,19 +25,26 @@ export default function SortableCard({
     }
   });
 
+  // Don't apply dnd-kit's transform to non-dragging cards.
+  // Board already reorders cards in state during onDragMove, so applying
+  // transform offsets here would cause getBoundingClientRect() to return
+  // shifted values, breaking getCardInsertTargetInColumn's insert logic.
   const style = {
-    transform: CSS.Transform.toString(transform),
     transition,
   };
 
   if (isDragging && !isOverlay) {
     return (
-      <div 
-         ref={setNodeRef} 
-         className="board-card-shell"
-         data-card-id={data.id}
-         style={{...style, opacity: 0.3, width: '100%', minHeight: 150, background: 'var(--hover-bg)', borderRadius: 'var(--radius-card)', border: '2px dashed var(--accent)'}} 
-      />
+      <div
+        ref={setNodeRef}
+        className="board-card-shell"
+        data-card-id={data.id}
+        style={{ width: '100%' }}
+      >
+        <div aria-hidden="true" style={{ visibility: 'hidden', pointerEvents: 'none' }}>
+          <Card data={data} />
+        </div>
+      </div>
     );
   }
 
