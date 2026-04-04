@@ -11,6 +11,9 @@ export default function Card({
   onEditCard,
   onEditItem,
   showIcons = true,
+  selectionMode = false,
+  selectedIds = new Set(),
+  onToggleSelection,
 }) {
   const children = data.children || [];
   const visibleItems = children.filter((item) => Boolean(item.url));
@@ -18,7 +21,6 @@ export default function Card({
 
   return (
     <div className={`card-container ${isDragging ? 'is-dragging' : ''} ${isOverlay ? 'is-overlay' : ''}`}>
-      {/* Listeners applied to the entire header area for card dragging */}
       <div className="card-header" {...listeners}>
         <span>{data.title}</span>
         <div className="card-actions" onPointerDown={e => e.stopPropagation()}>
@@ -26,8 +28,6 @@ export default function Card({
         </div>
       </div>
       
-      {/* Container where drag Items can be dropped inside the card */}
-      {/* TODO: A Droppable layer is needed here so even empty lists can accept drops. Using SortableContext as a fallback for simplicity */}
       <ul className="card-list">
         <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
           {visibleItems.map(item => (
@@ -37,6 +37,9 @@ export default function Card({
               containerId={data.id}
               onEditItem={onEditItem}
               showIcons={showIcons}
+              selectionMode={selectionMode}
+              selectedIds={selectedIds}
+              onToggleSelection={onToggleSelection}
             />
           ))}
         </SortableContext>

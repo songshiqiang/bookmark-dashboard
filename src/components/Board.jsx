@@ -88,6 +88,9 @@ export default function Board({
   columns,
   newCardPlacementHint,
   showIcons = true,
+  selectionMode = false,
+  selectedIds = new Set(),
+  onToggleSelection,
 }) {
   const [cards, setCards] = useState(initialCards);
   const [activeId, setActiveId] = useState(null);
@@ -831,6 +834,9 @@ export default function Board({
                       onQuickAdd={onCreateFolder}
                       isColumnTail={columnTailIdSet.has(String(card.id))}
                       showIcons={showIcons}
+                      selectionMode={selectionMode}
+                      selectedIds={selectedIds}
+                      onToggleSelection={onToggleSelection}
                     />
                   ))}
                 </div>

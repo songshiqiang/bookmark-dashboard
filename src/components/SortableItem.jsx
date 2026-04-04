@@ -3,7 +3,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import BookmarkItem from './BookmarkItem';
 
-export default function SortableItem({ data, containerId, onEditItem, showIcons = true }) {
+export default function SortableItem({ data, containerId, onEditItem, showIcons = true, selectionMode = false, selectedIds = new Set(), onToggleSelection }) {
   const {
     attributes,
     listeners,
@@ -16,7 +16,7 @@ export default function SortableItem({ data, containerId, onEditItem, showIcons 
     data: {
       type: 'Item',
       item: data,
-      containerId // Track which folder it originally belongs to
+      containerId
     }
   });
 
@@ -46,6 +46,9 @@ export default function SortableItem({ data, containerId, onEditItem, showIcons 
             : undefined
         }
         showIcons={showIcons}
+        selectionMode={selectionMode}
+        isSelected={selectedIds.has(String(data.id))}
+        onToggleSelection={onToggleSelection}
       />
     </div>
   );

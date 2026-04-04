@@ -1,10 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Board from './components/Board';
 import EditDialog from './components/EditDialog';
 import CreateFolderDialog from './components/CreateFolderDialog';
+import SelectionBar from './components/SelectionBar';
+import BatchMoveDialog from './components/BatchMoveDialog';
 import { useBookmarks } from './hooks/useBookmarks';
-import { createBookmark } from './lib/bookmarks';
-import { Eye, EyeOff } from 'lucide-react';
+import { createBookmark, moveBookmark } from './lib/bookmarks';
+import { Eye, EyeOff, CheckSquare, Square } from 'lucide-react';
 
 const SHOW_ICONS_STORAGE_KEY = 'dashboard-show-icons';
 
@@ -193,10 +195,13 @@ function App() {
   const [newCardPlacementHint, setNewCardPlacementHint] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showIcons, setShowIcons] = useState(() => readShowIconsSetting());
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [batchMoveTarget, setBatchMoveTarget] = useState(null);
+  const [batchMoving, setBatchMoving] = useState(false);
   const columns = 4;
   const searchInputRef = useRef(null);
 
-  // When bookmark data updates, sync the editing card data to prevent the dialog content from being outdated or closed due to reference loss
   useEffect(() => {
     if (editingCard) {
       const updatedCard = bookmarks.find(b => b.id === editingCard.id);
@@ -217,6 +222,52 @@ function App() {
   const toggleShowIcons = () => {
     setShowIcons((prev) => !prev);
   };
+
+  const toggleSelectionMode = useCallback(() => {
+    setSelectionMode((prev) => !prev);
+    setSelectedIds(new Set());
+  }, []);
+
+  const toggleBookmarkSelection = useCallback((id) => {
+    const normalizedId = String(id);
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(normalizedId)) {
+        next.delete(normalizedId);
+      } else {
+        next.add(normalizedId);
+      }
+      return next;
+    });
+  }, []);
+
+  const clearSelection = useCallback(() => {
+    setSelectedIds(new Set());
+  }, []);
+
+  const selectedCount = selectedIds.size;
+
+  const handleBatchMove = useCallback(async (targetFolderId) => {
+    if (selectedIds.size === 0) return;
+
+    const ids = Array.from(selectedIds);
+    setBatchMoving(true);
+
+    try {
+      for (const id of ids) {
+        await moveBookmark(id, { parentId: String(targetFolderId) });
+      }
+      clearSelection();
+      setSelectionMode(false);
+      refresh();
+    } catch (error) {
+      console.error('Batch move failed:', error);
+      window.alert('Failed to move some bookmarks. Please try again.');
+    } finally {
+      setBatchMoving(false);
+      setBatchMoveTarget(null);
+    }
+  }, [selectedIds, clearSelection, refresh]);
 
   const filteredBookmarks = React.useMemo(() => {
     if (!searchQuery.trim()) return bookmarks;
@@ -343,7 +394,6 @@ function App() {
     setBookmarks((prev) => {
       let next = insertBookmarkToFolders(prev, normalizedParentId, normalizedBookmark, index);
 
-      // The display layer is "all folder cards tiled", new folders need to appear as independent cards.
       if (!normalizedBookmark.url) {
         const existsAsCard = next.some((folder) => String(folder.id) === String(normalizedBookmark.id));
         if (!existsAsCard) {
@@ -379,7 +429,6 @@ function App() {
         ...(normalizedNextParentId ? { parentId: normalizedNextParentId } : {}),
       };
 
-      // Edit within the same folder: update in place, keeping the sort order unchanged
       if (
         normalizedNextParentId &&
         normalizedPrevParentId &&
@@ -388,7 +437,6 @@ function App() {
         return updateBookmarkInFolders(prev, id, () => nextBookmark);
       }
 
-      // Cross-folder: remove locally first, then append to the end of the target folder
       const removed = removeBookmarkFromFolders(prev, id);
       if (!normalizedNextParentId) {
         return removed;
@@ -451,6 +499,26 @@ function App() {
         >
           {showIcons ? <Eye size={20} /> : <EyeOff size={20} />}
         </button>
+        <button
+          type="button"
+          onClick={toggleSelectionMode}
+          title={selectionMode ? 'Cancel selection' : 'Select bookmarks'}
+          aria-label={selectionMode ? 'Cancel selection' : 'Select bookmarks'}
+          style={{
+            background: selectionMode ? 'rgba(52, 152, 219, 0.2)' : 'transparent',
+            border: selectionMode ? '1px solid rgba(52, 152, 219, 0.5)' : '1px solid transparent',
+            cursor: 'pointer',
+            color: selectionMode ? 'white' : 'rgba(255, 255, 255, 0.7)',
+            padding: '8px',
+            borderRadius: '8px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            transition: 'background-color 0.2s, color 0.2s',
+          }}
+        >
+          {selectionMode ? <CheckSquare size={20} /> : <Square size={20} />}
+        </button>
       </div>
 
       {loading ? (
@@ -467,6 +535,17 @@ function App() {
           columns={columns}
           newCardPlacementHint={newCardPlacementHint}
           showIcons={showIcons}
+          selectionMode={selectionMode}
+          selectedIds={selectedIds}
+          onToggleSelection={toggleBookmarkSelection}
+        />
+      )}
+
+      {selectionMode && selectedCount > 0 && (
+        <SelectionBar
+          selectedCount={selectedCount}
+          onMoveTo={() => setBatchMoveTarget(true)}
+          onClear={clearSelection}
         />
       )}
       
@@ -495,6 +574,15 @@ function App() {
         }}
         onSubmit={handleCreateFolder}
       />
+
+      {batchMoveTarget && (
+        <BatchMoveDialog
+          folders={bookmarks}
+          onCancel={() => setBatchMoveTarget(null)}
+          onConfirm={handleBatchMove}
+          moving={batchMoving}
+        />
+      )}
     </div>
   );
 }
