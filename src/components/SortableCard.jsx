@@ -10,6 +10,10 @@ export default function SortableCard({
   onEditItem,
   isColumnTail = false,
   onQuickAdd,
+  showIcons = true,
+  selectionMode = false,
+  selectedIds = new Set(),
+  onToggleSelection,
 }) {
   const {
     attributes,
@@ -25,10 +29,6 @@ export default function SortableCard({
     }
   });
 
-  // Don't apply dnd-kit's transform to non-dragging cards.
-  // Board already reorders cards in state during onDragMove, so applying
-  // transform offsets here would cause getBoundingClientRect() to return
-  // shifted values, breaking getCardInsertTargetInColumn's insert logic.
   const style = {
     transition,
   };
@@ -59,6 +59,10 @@ export default function SortableCard({
          isOverlay={isOverlay}
          onEditCard={onEditCard}
          onEditItem={onEditItem}
+         showIcons={showIcons}
+         selectionMode={selectionMode}
+         selectedIds={selectedIds}
+         onToggleSelection={onToggleSelection}
        />
        {isColumnTail && !isOverlay && (
          <div className="card-tail-add-zone" onPointerDown={(event) => event.stopPropagation()}>

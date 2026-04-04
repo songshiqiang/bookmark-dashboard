@@ -87,6 +87,10 @@ export default function Board({
   onBookmarkUpdated,
   columns,
   newCardPlacementHint,
+  showIcons = true,
+  selectionMode = false,
+  selectedIds = new Set(),
+  onToggleSelection,
 }) {
   const [cards, setCards] = useState(initialCards);
   const [activeId, setActiveId] = useState(null);
@@ -829,6 +833,10 @@ export default function Board({
                       onEditItem={handleItemEdit}
                       onQuickAdd={onCreateFolder}
                       isColumnTail={columnTailIdSet.has(String(card.id))}
+                      showIcons={showIcons}
+                      selectionMode={selectionMode}
+                      selectedIds={selectedIds}
+                      onToggleSelection={onToggleSelection}
                     />
                   ))}
                 </div>
@@ -841,10 +849,10 @@ export default function Board({
       <DragOverlay dropAnimation={dropAnimation}>
         {activeId ? (
           activeType === 'Card' ? (
-            <Card data={activeData} isOverlay />
+            <Card data={activeData} isOverlay showIcons={showIcons} />
           ) : (
             <div style={{ background: 'var(--bg-card)', borderRadius: 4, boxShadow: 'var(--shadow-lg)' }}>
-              <BookmarkItem data={activeData} />
+              <BookmarkItem data={activeData} showIcons={showIcons} />
             </div>
           )
         ) : null}
