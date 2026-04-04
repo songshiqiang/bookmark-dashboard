@@ -3,7 +3,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import BookmarkItem from './BookmarkItem';
 
-export default function SortableItem({ data, containerId, onEditItem }) {
+export default function SortableItem({ data, containerId, onEditItem, showIcons = true }) {
   const {
     attributes,
     listeners,
@@ -45,6 +45,7 @@ export default function SortableItem({ data, containerId, onEditItem }) {
             ? () => onEditItem(data, containerId)
             : undefined
         }
+        showIcons={showIcons}
       />
     </div>
   );

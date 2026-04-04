@@ -10,6 +10,7 @@ export default function Card({
   isOverlay,
   onEditCard,
   onEditItem,
+  showIcons = true,
 }) {
   const children = data.children || [];
   const visibleItems = children.filter((item) => Boolean(item.url));
@@ -35,6 +36,7 @@ export default function Card({
               data={item}
               containerId={data.id}
               onEditItem={onEditItem}
+              showIcons={showIcons}
             />
           ))}
         </SortableContext>

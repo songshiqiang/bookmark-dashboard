@@ -10,6 +10,7 @@ export default function SortableCard({
   onEditItem,
   isColumnTail = false,
   onQuickAdd,
+  showIcons = true,
 }) {
   const {
     attributes,
@@ -59,6 +60,7 @@ export default function SortableCard({
          isOverlay={isOverlay}
          onEditCard={onEditCard}
          onEditItem={onEditItem}
+         showIcons={showIcons}
        />
        {isColumnTail && !isOverlay && (
          <div className="card-tail-add-zone" onPointerDown={(event) => event.stopPropagation()}>
