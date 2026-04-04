@@ -1,6 +1,6 @@
 import { Edit2, Folder } from 'lucide-react';
 
-export default function BookmarkItem({ data, listeners, attributes, onEdit }) {
+export default function BookmarkItem({ data, listeners, attributes, onEdit, showIcons = true }) {
   const isFolder = !data.url;
   
   const faviconUrl = !isFolder && data.url 
@@ -23,15 +23,15 @@ export default function BookmarkItem({ data, listeners, attributes, onEdit }) {
       tabIndex={0}
       role="button"
     >
-      {isFolder ? (
+      {showIcons && (isFolder ? (
          <div className="bookmark-favicon" style={{ background: 'var(--hover-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Folder size={14} color="var(--text-muted)" />
          </div>
       ) : faviconUrl ? (
-         <img src={faviconUrl} alt="icon" className="bookmark-favicon" />
+         <img src={faviconUrl} alt="" className="bookmark-favicon" />
       ) : (
          <div className="bookmark-favicon" style={{background: '#ccc'}} />
-      )}
+      ))}
       <span className="bookmark-title">{data.title}</span>
       {onEdit && (
         <button

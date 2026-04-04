@@ -4,6 +4,20 @@ import EditDialog from './components/EditDialog';
 import CreateFolderDialog from './components/CreateFolderDialog';
 import { useBookmarks } from './hooks/useBookmarks';
 import { createBookmark } from './lib/bookmarks';
+import { Eye, EyeOff } from 'lucide-react';
+
+const SHOW_ICONS_STORAGE_KEY = 'dashboard-show-icons';
+
+const readShowIconsSetting = () => {
+  try {
+    const raw = localStorage.getItem(SHOW_ICONS_STORAGE_KEY);
+    if (raw === null) return true;
+    return raw === 'true';
+  } catch (error) {
+    console.warn('Failed to read show icons setting:', error);
+    return true;
+  }
+};
 
 const removeBookmarkFromChildren = (children, targetId) => {
   const normalizedTargetId = String(targetId);
@@ -178,6 +192,7 @@ function App() {
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [newCardPlacementHint, setNewCardPlacementHint] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showIcons, setShowIcons] = useState(() => readShowIconsSetting());
   const columns = 4;
   const searchInputRef = useRef(null);
 
@@ -190,6 +205,18 @@ function App() {
       }
     }
   }, [bookmarks, editingCard]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SHOW_ICONS_STORAGE_KEY, String(showIcons));
+    } catch (error) {
+      console.warn('Failed to persist show icons setting:', error);
+    }
+  }, [showIcons]);
+
+  const toggleShowIcons = () => {
+    setShowIcons((prev) => !prev);
+  };
 
   const filteredBookmarks = React.useMemo(() => {
     if (!searchQuery.trim()) return bookmarks;
@@ -379,7 +406,7 @@ function App() {
 
   return (
     <div className="dashboard-container">
-      <div className="header-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '32px' }}>
+      <div className="header-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '32px', gap: '12px' }}>
         <div className="search-bar" style={{ margin: 0, flex: 1, maxWidth: '600px', position: 'relative' }}>
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="search-icon"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           <input 
@@ -402,6 +429,28 @@ function App() {
             </button>
           )}
         </div>
+        <button
+          type="button"
+          onClick={toggleShowIcons}
+          title={showIcons ? 'Hide icons' : 'Show icons'}
+          aria-label={showIcons ? 'Hide icons' : 'Show icons'}
+          style={{
+            background: 'transparent',
+            border: 'none',
+            cursor: 'pointer',
+            color: showIcons ? 'var(--text-main)' : 'var(--text-muted)',
+            padding: '8px',
+            borderRadius: '8px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            transition: 'background-color 0.2s, color 0.2s',
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+          onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+        >
+          {showIcons ? <Eye size={20} /> : <EyeOff size={20} />}
+        </button>
       </div>
 
       {loading ? (
@@ -417,6 +466,7 @@ function App() {
           onBookmarkUpdated={handleBookmarkUpdated}
           columns={columns}
           newCardPlacementHint={newCardPlacementHint}
+          showIcons={showIcons}
         />
       )}
       
