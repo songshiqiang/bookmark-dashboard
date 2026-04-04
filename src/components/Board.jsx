@@ -87,6 +87,9 @@ export default function Board({
   onBookmarkUpdated,
   columns,
   newCardPlacementHint,
+  selectionMode = false,
+  selectedIds = new Set(),
+  onToggleSelection,
 }) {
   const [cards, setCards] = useState(initialCards);
   const [activeId, setActiveId] = useState(null);
@@ -829,6 +832,9 @@ export default function Board({
                       onEditItem={handleItemEdit}
                       onQuickAdd={onCreateFolder}
                       isColumnTail={columnTailIdSet.has(String(card.id))}
+                      selectionMode={selectionMode}
+                      selectedIds={selectedIds}
+                      onToggleSelection={onToggleSelection}
                     />
                   ))}
                 </div>

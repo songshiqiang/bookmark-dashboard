@@ -10,6 +10,9 @@ export default function Card({
   isOverlay,
   onEditCard,
   onEditItem,
+  selectionMode = false,
+  selectedIds = new Set(),
+  onToggleSelection,
 }) {
   const children = data.children || [];
   const visibleItems = children.filter((item) => Boolean(item.url));
@@ -35,6 +38,9 @@ export default function Card({
               data={item}
               containerId={data.id}
               onEditItem={onEditItem}
+              selectionMode={selectionMode}
+              selectedIds={selectedIds}
+              onToggleSelection={onToggleSelection}
             />
           ))}
         </SortableContext>

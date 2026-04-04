@@ -1,9 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Board from './components/Board';
 import EditDialog from './components/EditDialog';
 import CreateFolderDialog from './components/CreateFolderDialog';
+import SelectionBar from './components/SelectionBar';
+import BatchMoveDialog from './components/BatchMoveDialog';
 import { useBookmarks } from './hooks/useBookmarks';
-import { createBookmark } from './lib/bookmarks';
+import { createBookmark, moveBookmark } from './lib/bookmarks';
+import { CheckSquare, Square } from 'lucide-react';
 
 const removeBookmarkFromChildren = (children, targetId) => {
   const normalizedTargetId = String(targetId);
@@ -178,8 +181,58 @@ function App() {
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [newCardPlacementHint, setNewCardPlacementHint] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [batchMoveTarget, setBatchMoveTarget] = useState(null);
+  const [batchMoving, setBatchMoving] = useState(false);
   const columns = 4;
   const searchInputRef = useRef(null);
+
+  const toggleSelectionMode = useCallback(() => {
+    setSelectionMode((prev) => !prev);
+    setSelectedIds(new Set());
+  }, []);
+
+  const toggleBookmarkSelection = useCallback((id) => {
+    const normalizedId = String(id);
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(normalizedId)) {
+        next.delete(normalizedId);
+      } else {
+        next.add(normalizedId);
+      }
+      return next;
+    });
+  }, []);
+
+  const clearSelection = useCallback(() => {
+    setSelectedIds(new Set());
+  }, []);
+
+  const selectedCount = selectedIds.size;
+
+  const handleBatchMove = useCallback(async (targetFolderId) => {
+    if (selectedIds.size === 0) return;
+
+    const ids = Array.from(selectedIds);
+    setBatchMoving(true);
+
+    try {
+      for (const id of ids) {
+        await moveBookmark(id, { parentId: String(targetFolderId) });
+      }
+      clearSelection();
+      setSelectionMode(false);
+      refresh();
+    } catch (error) {
+      console.error('Batch move failed:', error);
+      window.alert('Failed to move some bookmarks. Please try again.');
+    } finally {
+      setBatchMoving(false);
+      setBatchMoveTarget(null);
+    }
+  }, [selectedIds, clearSelection, refresh]);
 
   // When bookmark data updates, sync the editing card data to prevent the dialog content from being outdated or closed due to reference loss
   useEffect(() => {
@@ -379,7 +432,7 @@ function App() {
 
   return (
     <div className="dashboard-container">
-      <div className="header-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '32px' }}>
+      <div className="header-container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '32px', gap: '12px' }}>
         <div className="search-bar" style={{ margin: 0, flex: 1, maxWidth: '600px', position: 'relative' }}>
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="search-icon"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           <input 
@@ -402,6 +455,26 @@ function App() {
             </button>
           )}
         </div>
+        <button
+          type="button"
+          onClick={toggleSelectionMode}
+          title={selectionMode ? 'Cancel selection' : 'Select bookmarks'}
+          aria-label={selectionMode ? 'Cancel selection' : 'Select bookmarks'}
+          style={{
+            background: selectionMode ? 'rgba(52, 152, 219, 0.2)' : 'transparent',
+            border: selectionMode ? '1px solid rgba(52, 152, 219, 0.5)' : '1px solid transparent',
+            cursor: 'pointer',
+            color: selectionMode ? 'white' : 'rgba(255, 255, 255, 0.7)',
+            padding: '8px',
+            borderRadius: '8px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            transition: 'background-color 0.2s, color 0.2s',
+          }}
+        >
+          {selectionMode ? <CheckSquare size={20} /> : <Square size={20} />}
+        </button>
       </div>
 
       {loading ? (
@@ -417,6 +490,17 @@ function App() {
           onBookmarkUpdated={handleBookmarkUpdated}
           columns={columns}
           newCardPlacementHint={newCardPlacementHint}
+          selectionMode={selectionMode}
+          selectedIds={selectedIds}
+          onToggleSelection={toggleBookmarkSelection}
+        />
+      )}
+
+      {selectionMode && selectedCount > 0 && (
+        <SelectionBar
+          selectedCount={selectedCount}
+          onMoveTo={() => setBatchMoveTarget(true)}
+          onClear={clearSelection}
         />
       )}
       
@@ -445,6 +529,15 @@ function App() {
         }}
         onSubmit={handleCreateFolder}
       />
+
+      {batchMoveTarget && (
+        <BatchMoveDialog
+          folders={bookmarks}
+          onCancel={() => setBatchMoveTarget(null)}
+          onConfirm={handleBatchMove}
+          moving={batchMoving}
+        />
+      )}
     </div>
   );
 }
